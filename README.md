@@ -23,7 +23,7 @@ Entre com sua conta para consultar e registrar atendimentos. No celular, toque e
 
 O servidor usa SQLite. Na execução local, o banco fica em `data/chamados.db`. Para fazer um backup completo local, copie esse arquivo com o servidor desligado. A exportação em Excel contém os chamados.
 
-Em uma instalação nova, configure a variável `ADMIN_INITIAL_PASSWORD` com uma senha de pelo menos 12 caracteres antes de iniciar o servidor. A conta inicial será `admin`. A variável só é usada quando essa conta ainda não existe; nunca a inclua no código ou no GitHub. Em instalações existentes, as senhas antigas são protegidas com scrypt na próxima entrada de cada usuário. Novas senhas devem ter pelo menos 12 caracteres.
+Em uma instalação nova, configure a variável `ADMIN_INITIAL_PASSWORD` com uma senha de pelo menos 5 caracteres antes de iniciar o servidor. A conta inicial será `admin`. A variável só é usada quando essa conta ainda não existe; nunca a inclua no código ou no GitHub. Em instalações existentes, as senhas antigas são protegidas com scrypt na próxima entrada de cada usuário. Novas senhas devem ter pelo menos 5 caracteres.
 
 ## Licença
 
