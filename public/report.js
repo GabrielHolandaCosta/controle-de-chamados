@@ -32,7 +32,7 @@ async function excel(exportEntries, exportFilters, format){
     for(const [label,value] of [['USUÁRIO',user?.username||'Usuário selecionado'],['PERÍODO',period]]){const row=summary.addRow([label,value]);summary.mergeCells(row.number,2,row.number,4);row.height=27;paint(row,'FFF1F4F2');row.getCell(1).font={name:'Arial',size:10,bold:true,color:{argb:'FF506259'}};row.getCell(2).font={name:'Arial',size:11,bold:true,color:{argb:'FF18241C'}};row.getCell(2).alignment={vertical:'middle',horizontal:'left',wrapText:true}}summary.addRow([]);
     const head=summary.addRow(['USUÁRIO','CHAMADOS','TEMPO REGISTRADO']);head.height=25;paint(head,'FFE8EEEA');
     const people=new Map();for(const row of exportEntries){const person=people.get(row.userId)||{name:row.username,count:0,minutes:0};person.count++;person.minutes+=duration(row);people.set(row.userId,person)}
-    for(const person of people.values()){const row=summary.addRow([person.name,person.count,time(person.minutes)]);row.height=23;paint(row,'FFE0F5E5');row.getCell(2).alignment={horizontal:'center',vertical:'middle'}}
+    for(const person of people.values()){const row=summary.addRow([person.name,person.count,time(person.minutes)]);row.height=23;paint(row,'FFE0F5E5');row.getCell(2).alignment={horizontal:'right',vertical:'middle'}}
     const totalRow=summary.addRow(['TOTAL',exportEntries.length,time(exportEntries.reduce((n,r)=>n+duration(r),0))]);totalRow.height=25;paint(totalRow,'FF5147AD','FFFFFFFF');
     if(sheet){
     sheet.columns=[{width:36},{width:20},{width:28},{width:17},{width:11},{width:11},{width:16},{width:12}];
