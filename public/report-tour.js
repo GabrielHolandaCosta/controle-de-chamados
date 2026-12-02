@@ -1,0 +1,22 @@
+(() => {
+  'use strict';
+  const trigger=document.getElementById('reportHelpButton');
+  if(!trigger)return;
+  const panel=document.createElement('section');panel.className='report-guide';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-label','Guia dos relatórios');
+  panel.innerHTML='<div class="guide-top"><span>GUIA DOS RELATÓRIOS</span><button type="button" class="guide-close" aria-label="Fechar ajuda">×</button></div><p class="guide-progress" aria-live="polite"></p><h2 class="guide-title"></h2><p class="guide-description"></p><p class="guide-note"></p><div class="guide-actions"><button type="button" class="guide-prev">‹ <span>Voltar</span></button><button type="button" class="guide-next"><span>Próximo</span> <b aria-hidden="true">›</b></button></div>';
+  document.body.append(panel);
+  const q=selector=>panel.querySelector(selector),steps=[
+    {title:'Escolha a pessoa',text:'Selecione o usuário cujos chamados deseja consultar.',target:'#user'},
+    {title:'Defina o período',text:'Escolha um dia, mês, ano, intervalo ou todas as datas. Preencha a data quando necessário.',target:'#mode'},
+    {title:'Consulte o relatório',text:'Clique em Aplicar filtros para carregar os chamados e os totais da pessoa escolhida.',target:'#apply'},
+    {title:'Entenda os totais',text:'Confira a quantidade de chamados e a soma dos horários registrados. Esse tempo não mede necessariamente a jornada.',target:'.metrics',fallback:'#apply',note:'Para ver os totais, selecione um usuário e aplique os filtros.'},
+    {title:'Veja os detalhes',text:'Os chamados aparecem separados por dia, com descrição, solicitante, setor, OS e horários. Os vinculados aparecem para cada participante.',target:'#resultsTitle',fallback:'#apply',note:'Aplique os filtros para exibir os chamados.'},
+    {title:'Exporte para Excel',text:'Escolha o usuário, o período e o formato: resumo ou chamados detalhados em verde.',target:'#export'},
+    {title:'Tema e ajuda',text:'Alterne entre claro e escuro no cabeçalho. Para rever este guia, clique em Ajuda.',target:'#themeToggle'}
+  ];
+  let index=0,highlighted=null;
+  const visible=node=>node&&node.getClientRects().length&&!node.closest('[hidden]');
+  function show(){if(highlighted)highlighted.classList.remove('guide-highlight');const step=steps[index];let target=document.querySelector(step.target),fallback=false;if(!visible(target)){target=step.fallback?document.querySelector(step.fallback):null;fallback=true}q('.guide-progress').textContent=`Passo ${index+1} de ${steps.length}`;q('.guide-title').textContent=step.title;q('.guide-description').textContent=step.text;q('.guide-note').textContent=fallback?(step.note||'Este item não está disponível agora.'):'';q('.guide-prev').disabled=index===0;q('.guide-next span').textContent=index===steps.length-1?'Concluir':'Próximo';highlighted=visible(target)?target:null;if(highlighted){highlighted.classList.add('guide-highlight');const rect=highlighted.getBoundingClientRect(),top=Math.max(0,window.scrollY+rect.top-80);window.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+  function close(){if(highlighted)highlighted.classList.remove('guide-highlight');highlighted=null;panel.hidden=true;trigger.focus({preventScroll:true})}
+  trigger.addEventListener('click',()=>{index=0;panel.hidden=false;show();q('.guide-close').focus({preventScroll:true})});q('.guide-close').addEventListener('click',close);q('.guide-prev').addEventListener('click',()=>{if(index>0){index--;show()}});q('.guide-next').addEventListener('click',()=>{if(index===steps.length-1)close();else{index++;show()}});document.addEventListener('keydown',event=>{if(!panel.hidden&&event.key==='Escape'){event.preventDefault();close()}});
+})();
