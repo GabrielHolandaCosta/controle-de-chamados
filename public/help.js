@@ -7,12 +7,17 @@
     {
       title: 'Criar um usuário',
       controls: ['#newUsername', '#newRole', '#formButton'],
-      tips: ['Preencha o nome de usuário e a senha.', 'Escolha Usuário ou Administrador.', 'Clique em Criar usuário.']
+      tips: ['Digite o usuário sem espaços e uma senha com pelo menos 5 caracteres.', 'Escolha Usuário ou Administrador e clique em Criar usuário.']
     },
     {
       title: 'Gerenciar contas',
       controls: ['.user-table thead', 'Editar', 'Excluir'],
       tips: ['Localize a conta na lista.', 'Edite o nome, a senha ou a permissão.', 'Use Excluir para remover uma conta.']
+    },
+    {
+      title: 'Relatórios da equipe',
+      controls: ['@report'],
+      tips: ['Abra Relatórios para consultar um usuário por dia, mês, ano ou intervalo.', 'Confira chamados e tempo registrado e exporte o resumo ou os detalhes em Excel.']
     }
   ] : [
     {
@@ -59,6 +64,11 @@
       title: 'Usar notas e mudar o tema',
       controls: ['#notesLauncher', '#newNote', '#themeToggle'],
       tips: ['Abra o ícone de Notas para acessar suas anotações pessoais.', 'Crie ou edite notas. Elas ficam salvas na conta.', 'Use o ícone de sol ou lua para trocar o tema.']
+    },
+    {
+      title: 'Voltar ao topo',
+      controls: ['@top'],
+      tips: ['Ao descer a página, toque na seta no canto inferior esquerdo para voltar ao início.']
     }
   ];
 
@@ -100,6 +110,8 @@
 
   function makePreview(selector) {
     const examples = {
+      '@top': '↑  Voltar ao topo',
+      '@report': 'Relatórios',
       '@order': narrow.matches ? 'Filtros e ordenação ▾' : 'SOLICITANTE ↕  ·  SETOR ↕',
       '@day': narrow.matches ? 'Segunda-feira, 16 de novembro  ⌃' : 'Recolher dia',
       '@idle': narrow.matches ? '☐ Mostrar tempo parado' : 'TOTAL  ↕  ⌄',
