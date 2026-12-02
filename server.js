@@ -54,7 +54,7 @@ function userFrom(req) { const token=(req.headers.cookie||'').match(/session=([^
 function requireUser(req,res) { const user=userFrom(req); if(!user){send(res,401,{error:'Faça login para continuar.'});return null;} return user; }
 function mime(file) { return ({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'})[path.extname(file)] || 'application/octet-stream'; }
 function staticFile(res, file) { const target=path.join(publicRoot,file); if(!target.startsWith(publicRoot) || !fs.existsSync(target)){send(res,404,'Página não encontrada','text/plain');return;} send(res,200,fs.readFileSync(target),mime(target)); }
-function parseRecords(record){try{return record?JSON.parse(record.content):{}}catch{return{}}}
+function parseRecords(record){try{const value=record?.content?JSON.parse(record.content):null;return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return{}}}
 function locateCall(records,callId){for(const[date,rows]of Object.entries(records)){const index=Array.isArray(rows)?rows.findIndex(row=>row&&row._id===callId):-1;if(index!==-1)return{date,index,row:rows[index]}}return null}
 function removeCall(records,callId){for(const date of Object.keys(records)){if(!Array.isArray(records[date]))continue;records[date]=records[date].filter(row=>row&&row._id!==callId);if(!records[date].length)delete records[date]}}
 function saveRecords(userId,records){const updatedAt=new Date().toISOString();db.prepare('INSERT INTO calls(user_id,content,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at').run(userId,JSON.stringify(records),updatedAt);return updatedAt}
