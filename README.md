@@ -14,6 +14,7 @@ Entre com sua conta para consultar e registrar atendimentos. No celular, toque e
 - Importação e exportação de planilhas Excel.
 - Notas pessoais e gerenciamento de usuários pelo painel administrativo.
 - Vinculação de chamados entre usuários, com a mesma linha sincronizada em tempo quase real.
+- Relatório administrativo por usuário e período, com resumo e exportação em Excel. Os tempos representam os atendimentos informados, não a jornada de trabalho; chamados vinculados são contados para cada participante.
 
 ## Executar localmente
 
