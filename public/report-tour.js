@@ -8,9 +8,9 @@
   const q=selector=>panel.querySelector(selector),steps=[
     {title:'Escolha a pessoa',text:'Selecione o usuário cujos chamados deseja consultar.',target:'#user'},
     {title:'Defina o período',text:'Escolha um dia, mês, ano, intervalo ou todas as datas. Preencha a data quando necessário.',target:'#mode'},
-    {title:'Consulte o relatório',text:'Clique em Aplicar filtros para carregar os chamados e os totais da pessoa escolhida.',target:'#apply'},
-    {title:'Entenda os totais',text:'Confira a quantidade de chamados e a soma dos horários registrados. Esse tempo não mede necessariamente a jornada.',target:'.metrics',fallback:'#apply',note:'Para ver os totais, selecione um usuário e aplique os filtros.'},
-    {title:'Veja os detalhes',text:'Os chamados aparecem por dia. Use o botão ao lado da OS para abri-la no Verdana; chamados vinculados aparecem para cada participante.',target:'#resultsTitle',fallback:'#apply',note:'Aplique os filtros para exibir os chamados.'},
+    {title:'Consulta automática',text:'Ao escolher o usuário e um período completo, o relatório é atualizado automaticamente.',target:'.filters'},
+    {title:'Entenda os totais',text:'Confira a quantidade de chamados e a soma dos horários registrados. Esse tempo não mede necessariamente a jornada.',target:'.metrics',fallback:'.filters',note:'Para ver os totais, selecione um usuário e um período.'},
+    {title:'Veja os detalhes',text:'Os chamados aparecem por dia. Use o botão ao lado da OS para abri-la no Verdana; chamados vinculados aparecem para cada participante.',target:'#resultsTitle',fallback:'.filters',note:'Selecione um usuário e um período para exibir os chamados.'},
     {title:'Exporte para Excel',text:'Escolha o usuário, o período e o formato: resumo ou chamados detalhados em verde. A janela começa no mês atual.',target:'#export'},
     {title:'Volte ao início',text:'Ao descer a página, toque na seta no canto inferior esquerdo para voltar ao topo.',target:'#backToTop',fallback:'#export',note:'A seta aparece quando você desce a página.'},
     {title:'Tema e ajuda',text:'Alterne entre claro e escuro no cabeçalho. Para rever este guia, clique em Ajuda.',target:'#themeToggle'}
