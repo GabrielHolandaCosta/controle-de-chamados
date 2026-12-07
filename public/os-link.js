@@ -30,13 +30,7 @@
           showError(number ? 'O número da OS precisa conter exatamente 10 dígitos, apenas números. Confira e tente novamente.' : 'Informe o número da OS com 10 dígitos para abrir o chamado.');
           return;
         }
-        const link = document.createElement('a');
-        link.href = 'https://medradius.verdanadesk.com/front/ticket.form.php?id=' + number;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        document.body.append(link);
-        link.click();
-        link.remove();
+        window.openOsOnOtherScreen('https://medradius.verdanadesk.com/front/ticket.form.php?id=' + number);
       };
       field.after(button);
     });
