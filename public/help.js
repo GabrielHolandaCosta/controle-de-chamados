@@ -53,7 +53,7 @@
     {
       title: 'Abrir chamado no Verdana',
       controls: ['@os', '@verdana'],
-      tips: ['Na coluna OS, informe os 10 dígitos e use o ícone para abrir o chamado. Com dois monitores, o navegador pode pedir permissão para usar a outra tela.', 'Para criar um chamado, use Abrir chamado no Verdana. Entre na sua conta se solicitado.']
+      tips: ['Na coluna OS, informe os 10 dígitos e use o ícone para abrir o chamado. Com dois monitores, o navegador pode pedir permissão para usar a outra tela.', 'Para criar um chamado, use Abrir chamado no Verdana; ele também pode abrir no outro monitor. Entre na sua conta se solicitado.']
     },
     {
       title: 'Importar e exportar Excel',
