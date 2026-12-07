@@ -7,7 +7,7 @@
   document.body.append(panel);
   const q=selector=>panel.querySelector(selector),steps=[
     {title:'Escolha a pessoa',text:'Selecione o usuário cujos chamados deseja consultar.',target:'#user'},
-    {title:'Escolha o tipo',text:'Selecione Chamados normais ou Plantão para consultar e exportar cada tipo separadamente.',target:'#reportType'},
+    {title:'Escolha o tipo',text:'Selecione Chamados ou Plantão para consultar e exportar cada tipo separadamente.',target:'#reportType'},
     {title:'Defina o período',text:'Escolha um dia, mês, ano, intervalo ou todas as datas. Preencha a data quando necessário.',target:'#mode'},
     {title:'Consulta automática',text:'Ao escolher o usuário e um período completo, o relatório é atualizado automaticamente.',target:'.filters'},
     {title:'Entenda os totais',text:'Confira a quantidade de chamados e a soma dos horários registrados. Esse tempo não mede necessariamente a jornada.',target:'.metrics',fallback:'.filters',note:'Para ver os totais, selecione um usuário e um período.'},
