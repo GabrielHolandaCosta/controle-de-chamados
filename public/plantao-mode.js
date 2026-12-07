@@ -21,6 +21,6 @@
     document.getElementById('addRowButton').textContent = '+ Adicionar atendimento';
     document.querySelector('#emptyState b').textContent = 'Nenhum atendimento de plantão nesta visualização.';
     document.querySelector('#dayTemplate').content.querySelector('.eyebrow').textContent = 'PLANTÃO DO DIA';
-    const s = document.createElement('script'); s.src = '/plantao-export.js?v=1'; document.body.append(s);
+    const s = document.createElement('script'); s.src = '/plantao-export.js?v=2'; document.body.append(s);
   });
 })();

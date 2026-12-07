@@ -1,7 +1,11 @@
 (() => {
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'plantao-export'; button.textContent = 'Exportar plantão';
-  document.querySelector('.intro > div:first-child').append(button);
+  const access = document.querySelector('.verdana-access');
+  const actions = document.createElement('div');
+  actions.className = 'plantao-actions';
+  access.before(actions);
+  actions.append(access, button);
   const dialog = document.createElement('dialog'); dialog.className = 'plantao-dialog';
   dialog.setAttribute('aria-labelledby', 'plantaoExportTitle');
   dialog.innerHTML = '<p class="eyebrow">EXPORTAR EXCEL</p><h2 id="plantaoExportTitle">Exportar plantão</h2><p>Escolha o período dos atendimentos que deseja baixar.</p><label>Período<select id="plantaoPeriod"><option value="month">Mês</option><option value="day">Dia</option><option value="range">Intervalo</option><option value="all">Todas as datas</option></select></label><label class="plantao-month">Mês<input type="month" id="plantaoMonth"></label><label class="plantao-day" hidden>Dia<input type="date" id="plantaoDay"></label><div class="plantao-range" hidden><label>De<input type="date" id="plantaoFrom"></label><label>Até<input type="date" id="plantaoTo"></label></div><p class="status" role="status" aria-live="polite"></p><div class="plantao-dialog-actions"><button type="button" class="cancel">Cancelar</button><button type="button" class="confirm">Baixar Excel</button></div>';
