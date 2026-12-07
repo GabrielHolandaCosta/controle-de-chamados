@@ -121,13 +121,6 @@
         return;
       }
     }
-    const actionButton = event.target.closest('button');
-    if (actionButton?.textContent.includes('Importar Excel') && Object.values(records).flat().some(row => row._locked)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      document.getElementById('saveStatus').textContent = 'Desbloqueie os chamados protegidos antes de importar uma planilha.';
-      return;
-    }
     const button = event.target.closest('.row-lock');
     if (!button) return;
     const element = button.closest('tr');

@@ -16,6 +16,6 @@ guardScript.async = false;
 document.head.append(guardScript);
 
 const adminScript = document.createElement('script');
-adminScript.src = '/assets/js/admin.js';
+adminScript.src = '/assets/js/admin.js?v=2';
 adminScript.async = false;
 document.head.append(adminScript);

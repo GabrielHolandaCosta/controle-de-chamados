@@ -9,7 +9,7 @@ appScript.onload = () => {
   tableControls.src = '/table-controls.js?v=14';
   tableControls.onload = () => {
     const rowLocks = document.createElement('script');
-    rowLocks.src = '/row-locks.js?v=5';
+    rowLocks.src = '/row-locks.js?v=6';
     rowLocks.onload = () => {
       const callLinks = document.createElement('script');
       callLinks.src = '/call-links.js?v=6';
