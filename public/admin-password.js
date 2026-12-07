@@ -1,15 +1,18 @@
 (() => {
   const button = document.createElement('button');
-  button.type = 'button'; button.className = 'admin-password-open'; button.textContent = 'Minha senha';
+  button.type = 'button'; button.className = 'admin-password-open'; button.textContent = 'Minha senha'; button.hidden = true;
   document.getElementById('logout').before(button);
   const rows = document.getElementById('userRows');
   const updateOwnActions = () => {
     let username;
     try { username = typeof currentAdmin !== 'undefined' ? currentAdmin?.username : null; } catch {}
     if (!username) return;
+    button.hidden = username === 'admin';
     rows.querySelectorAll('tr').forEach(row => {
-      if (row.querySelector('td b')?.textContent !== username) return;
+      const name = row.querySelector('td b')?.textContent;
       const edit = row.querySelector('.action:not(.delete)'), remove = row.querySelector('.delete');
+      if (name === 'admin') { if (edit) edit.hidden = true; if (remove) remove.hidden = true; return; }
+      if (name !== username) return;
       if (edit) { edit.textContent = 'Alterar senha'; edit.onclick = () => button.click(); }
       if (remove) remove.hidden = true;
     });
