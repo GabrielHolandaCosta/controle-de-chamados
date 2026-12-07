@@ -1,0 +1,13 @@
+.plantao-dialog [hidden]{display:none!important}
+.work-area-switch{display:inline-flex;gap:4px;padding:4px;margin:20px 0 6px;border:1px solid #343c4c;border-radius:12px;background:#171a24}
+.work-area-switch a{display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 20px;border-radius:9px;color:#aeb6c8;text-decoration:none;font-weight:700;transition:background .2s,color .2s,transform .2s}
+.work-area-switch a:hover{color:#fff;transform:translateY(-1px)}
+html[data-area="chamados"] .area-calls,html[data-area="plantao"] .area-plantao{background:#6257db;color:#fff}
+html[data-theme="light"] .work-area-switch{background:#f2f3fa;border-color:#d8dbe7}
+html[data-theme="light"] .work-area-switch a:not(.area-plantao):not(.area-calls:hover),html[data-theme="light"] .work-area-switch a:not([aria-current]){color:#343b4c}
+html[data-theme="light"][data-area="chamados"] .area-calls,html[data-theme="light"][data-area="plantao"] .area-plantao{color:#fff}
+.plantao-export{margin:10px 0 0 10px;border:1px solid #8176ea!important;background:#292640!important;color:#f4f1ff!important;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.plantao-dialog{width:min(92vw,520px);max-height:90dvh;overflow:auto;padding:24px;border:1px solid #44495c;border-radius:18px;background:#171a24;color:#f6f6fb;box-shadow:0 24px 80px #0008}
+.plantao-dialog::backdrop{background:#080a12bd}.plantao-dialog h2{margin:5px 0 8px}.plantao-dialog p{color:#aeb6c8;line-height:1.5}.plantao-dialog label{display:grid;gap:8px;margin:16px 0;font-weight:700}.plantao-dialog input,.plantao-dialog select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #42495b;border-radius:9px;background:#10131c;color:inherit;color-scheme:dark}.plantao-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.plantao-dialog button{min-height:44px;padding:0 16px;border-radius:9px;cursor:pointer}.plantao-dialog .cancel{border:1px solid #42495b;background:transparent;color:inherit}.plantao-dialog .confirm{border:0;background:#9688f7;color:#151220;font-weight:800}.plantao-dialog .status{min-height:1.5em;color:#edbd8e}
+html[data-theme="light"] .plantao-dialog{background:#fff;color:#202438;border-color:#d8dbe7}html[data-theme="light"] .plantao-dialog p{color:#596579}html[data-theme="light"] .plantao-dialog input,html[data-theme="light"] .plantao-dialog select{background:#fff;color:#202438;color-scheme:light}
+@media(max-width:600px){.work-area-switch{display:flex;width:100%;box-sizing:border-box}.work-area-switch a{flex:1}.plantao-dialog-actions button{flex:1}}

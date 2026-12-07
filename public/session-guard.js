@@ -1,7 +1,7 @@
 (() => {
   const originalFetch = window.fetch.bind(window);
   const draftTypes = {
-    '/api/calls': { key: 'chamados-pending-calls:', property: 'records', extras: ['changedCallIds'] },
+    '/api/calls': { key: document.documentElement.dataset.area === 'plantao' ? 'plantao-pending-calls:' : 'chamados-pending-calls:', property: 'records', extras: ['changedCallIds'] },
     '/api/notes': { key: 'chamados-pending-notes:', property: 'notes' }
   };
   let activeUsername = null;

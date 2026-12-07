@@ -61,6 +61,11 @@
       tips: ['Exporte um dia ou todos os chamados, ou importe uma planilha.', 'Para exportar um intervalo, abra Período, escolha as datas e toque em Exportar período.']
     },
     {
+      title: 'Separar os plantões',
+      controls: ['.area-plantao'],
+      tips: ['Abra Plantão para registrar os atendimentos de plantão separados dos chamados.', 'Em Exportar plantão, escolha um dia, mês, intervalo ou todas as datas para baixar a planilha.']
+    },
+    {
       title: 'Usar notas e mudar o tema',
       controls: ['#notesLauncher', '#newNote', '#themeToggle'],
       tips: ['Abra o ícone de Notas para acessar suas anotações pessoais.', 'Crie ou edite notas. Elas ficam salvas na conta.', 'Use o ícone de sol ou lua para trocar o tema.']
