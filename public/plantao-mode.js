@@ -2,7 +2,10 @@
   const isPlantao = /^\/plantao\/?$/.test(location.pathname);
   document.documentElement.dataset.area = isPlantao ? 'plantao' : 'chamados';
   if (!isPlantao) {
-    document.addEventListener('DOMContentLoaded', () => document.querySelector('.area-calls').setAttribute('aria-current', 'page'));
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelector('.area-calls').setAttribute('aria-current', 'page');
+      const s = document.createElement('script'); s.src = '/plantao-export.js?v=3'; document.body.append(s);
+    });
     return;
   }
   const originalFetch = window.fetch.bind(window);
@@ -21,6 +24,6 @@
     document.getElementById('addRowButton').textContent = '+ Adicionar atendimento';
     document.querySelector('#emptyState b').textContent = 'Nenhum atendimento de plantão nesta visualização.';
     document.querySelector('#dayTemplate').content.querySelector('.eyebrow').textContent = 'PLANTÃO DO DIA';
-    const s = document.createElement('script'); s.src = '/plantao-export.js?v=2'; document.body.append(s);
+    const s = document.createElement('script'); s.src = '/plantao-export.js?v=3'; document.body.append(s);
   });
 })();

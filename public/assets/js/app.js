@@ -20,7 +20,7 @@ if (mobileLayout.matches) {
 } else {
   await persist();
   render();
-}};$('filterDate').onchange=render;$('clearFilter').onclick=()=>{$('filterDate').value='';render()};const all=document.createElement('button');all.textContent='Exportar tudo em Excel ↓';all.className='export-button';if(document.documentElement.dataset.area==='plantao')all.hidden=true;all.style.height='32px';all.onclick=()=>exportExcel('todos-os-chamados.xlsx',Object.entries(records));$('clearFilter').after(all);addAccountControls();$('saveStatus').textContent='Histórico carregado ✓';render()}catch(error){$('saveStatus').textContent=error.message}}
+}};$('filterDate').onchange=render;$('clearFilter').onclick=()=>{$('filterDate').value='';render()};const all=document.createElement('button');all.textContent='Exportar tudo em Excel ↓';all.className='export-button';all.hidden=true;all.style.height='32px';all.onclick=()=>exportExcel('todos-os-chamados.xlsx',Object.entries(records));$('clearFilter').after(all);addAccountControls();$('saveStatus').textContent='Histórico carregado ✓';render()}catch(error){$('saveStatus').textContent=error.message}}
 start();
 api('/api/session').then(session=>{if(session.user?.role==='admin')location.href='/admin'});
 

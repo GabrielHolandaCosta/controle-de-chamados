@@ -58,7 +58,7 @@
     {
       title: 'Importar e exportar Excel',
       controls: ['@excel', '@rangeExport'],
-      tips: ['Exporte um dia ou todos os chamados, ou importe uma planilha.', 'Para exportar um intervalo, abra Período, escolha as datas e toque em Exportar período.']
+      tips: ['Em Exportar chamados, escolha um mês, dia, intervalo ou todas as datas.', 'Também é possível importar uma planilha ou exportar um dia pela lista.']
     },
     {
       title: 'Separar os plantões',

@@ -1,6 +1,7 @@
 (() => {
   const button = document.createElement('button');
-  button.type = 'button'; button.className = 'plantao-export'; button.textContent = 'Exportar plantão';
+  const isPlantao = document.documentElement.dataset.area === 'plantao';
+  button.type = 'button'; button.className = 'plantao-export'; button.textContent = isPlantao ? 'Exportar plantão' : 'Exportar chamados';
   const access = document.querySelector('.verdana-access');
   const actions = document.createElement('div');
   actions.className = 'plantao-actions';
@@ -9,6 +10,7 @@
   const dialog = document.createElement('dialog'); dialog.className = 'plantao-dialog';
   dialog.setAttribute('aria-labelledby', 'plantaoExportTitle');
   dialog.innerHTML = '<p class="eyebrow">EXPORTAR EXCEL</p><h2 id="plantaoExportTitle">Exportar plantão</h2><p>Escolha o período dos atendimentos que deseja baixar.</p><label>Período<select id="plantaoPeriod"><option value="month">Mês</option><option value="day">Dia</option><option value="range">Intervalo</option><option value="all">Todas as datas</option></select></label><label class="plantao-month">Mês<input type="month" id="plantaoMonth"></label><label class="plantao-day" hidden>Dia<input type="date" id="plantaoDay"></label><div class="plantao-range" hidden><label>De<input type="date" id="plantaoFrom"></label><label>Até<input type="date" id="plantaoTo"></label></div><p class="status" role="status" aria-live="polite"></p><div class="plantao-dialog-actions"><button type="button" class="cancel">Cancelar</button><button type="button" class="confirm">Baixar Excel</button></div>';
+  dialog.querySelector('#plantaoExportTitle').textContent = isPlantao ? 'Exportar plantão' : 'Exportar chamados';
   document.body.append(dialog);
   const period=dialog.querySelector('#plantaoPeriod'), status=dialog.querySelector('.status');
   const field=name=>dialog.querySelector('#plantao'+name);
@@ -22,8 +24,8 @@
     if(period.value==='day'){from=to=field('Day').value;if(!from){status.textContent='Escolha um dia.';return}}
     if(period.value==='range'){from=field('From').value;to=field('To').value;if(!from||!to||from>to){status.textContent='Escolha as datas de início e fim em ordem.';return}}
     const groups=Object.entries(records).filter(([date,rows])=>(!from||date>=from)&&(!to||date<=to)&&Array.isArray(rows)&&rows.length);
-    if(!groups.length){status.textContent='Não há atendimentos de plantão nesse período.';return}
+    if(!groups.length){status.textContent=isPlantao?'Não há atendimentos de plantão nesse período.':'Não há chamados nesse período.';return}
     const confirm=dialog.querySelector('.confirm');confirm.disabled=true;status.textContent='Preparando planilha…';
-    try{await exportExcel(`plantao-${from||'todos'}${to&&to!==from?'-a-'+to:''}.xlsx`,groups);status.textContent=document.getElementById('saveStatus').textContent==='Excel exportado ✓'?'Planilha exportada.':'Não foi possível exportar. Tente novamente.'}catch{status.textContent='Não foi possível exportar. Tente novamente.'}finally{confirm.disabled=false}
+    try{await exportExcel(`${isPlantao?'plantao':'chamados'}-${from||'todos'}${to&&to!==from?'-a-'+to:''}.xlsx`,groups);status.textContent=document.getElementById('saveStatus').textContent==='Excel exportado ✓'?'Planilha exportada.':'Não foi possível exportar. Tente novamente.'}catch{status.textContent='Não foi possível exportar. Tente novamente.'}finally{confirm.disabled=false}
   };
 })();
