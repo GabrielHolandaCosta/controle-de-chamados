@@ -1,4 +1,5 @@
 .plantao-dialog [hidden]{display:none!important}
+html[data-area="plantao"] .day-card .export-button,html[data-area="plantao"] .date-range-export,html[data-area="plantao"] .controls .export-button[hidden]{display:none!important}
 .work-area-switch{display:inline-flex;gap:4px;padding:4px;margin:20px 0 6px;border:1px solid #343c4c;border-radius:12px;background:#171a24}
 .work-area-switch a{display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 20px;border-radius:9px;color:#aeb6c8;text-decoration:none;font-weight:700;transition:background .2s,color .2s,transform .2s}
 .work-area-switch a:hover{color:#fff;transform:translateY(-1px)}

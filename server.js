@@ -93,11 +93,12 @@ const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http
     if(route==='/api/admin/report'&&req.method==='GET'){
       const user=requireUser(req,res);if(!user)return;
       if(user.role!=='admin')return send(res,403,{error:'Acesso restrito ao administrador.'});
-      const from=url.searchParams.get('from')||'',to=url.searchParams.get('to')||'',userId=url.searchParams.get('user')||'';
+      const from=url.searchParams.get('from')||'',to=url.searchParams.get('to')||'',userId=url.searchParams.get('user')||'',type=url.searchParams.get('type')||'calls';
       const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T12:00:00Z'))&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;
-      if((from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to)||(userId&&!/^[1-9]\d*$/.test(userId)))return send(res,400,{error:'Filtros inválidos.'});
+      if((from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to)||(userId&&!/^[1-9]\d*$/.test(userId))||!['calls','plantao'].includes(type))return send(res,400,{error:'Filtros inválidos.'});
       const users=db.prepare("SELECT id,username FROM users ORDER BY username COLLATE NOCASE").all();
-      const records=db.prepare("SELECT users.id,users.username,calls.content FROM users LEFT JOIN calls ON calls.user_id=users.id ORDER BY users.username COLLATE NOCASE").all();
+      const reportTable=type==='plantao'?'plantao_calls':'calls';
+      const records=db.prepare(`SELECT users.id,users.username,records.content FROM users LEFT JOIN ${reportTable} records ON records.user_id=users.id ORDER BY users.username COLLATE NOCASE`).all();
       const entries=[];
       for(const record of records){if(userId&&String(record.id)!==userId)continue;for(const [date,rows] of Object.entries(parseRecords(record))){if(!validDate(date)||(from&&date<from)||(to&&date>to)||!Array.isArray(rows))continue;for(const row of rows){if(!row||typeof row!=='object')continue;entries.push({userId:record.id,username:record.username,date,service:String(row.service||''),requester:String(row.requester||''),department:String(row.department||''),opened:String(row.opened||''),start:String(row.start||''),end:String(row.end||''),os:String(row.os||'')});}}}
       entries.sort((a,b)=>b.date.localeCompare(a.date)||a.username.localeCompare(b.username,'pt-BR')||a.start.localeCompare(b.start));
