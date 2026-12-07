@@ -12,7 +12,7 @@
     Promise.resolve(detailsPromise).then(details=>{
       if(popup.closed)return;
       const other=details.screens.find(screen=>screen!==details.currentScreen);
-      if(other){try{popup.moveTo(other.availLeft,other.availTop);popup.resizeTo(Math.min(1200,other.availWidth),Math.min(850,other.availHeight))}catch{}}
+      if(other){try{popup.moveTo(other.availLeft,other.availTop);popup.resizeTo(other.availWidth,other.availHeight);popup.moveTo(other.availLeft,other.availTop)}catch{}}
     }).catch(()=>{}).finally(()=>{try{if(!popup.closed)popup.location.replace(url)}catch{}});
   };
 })();
