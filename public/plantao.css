@@ -5,7 +5,7 @@ html[data-area="plantao"] .day-card .export-button,html[data-area="plantao"] .da
 .work-area-switch a:hover{color:#fff;transform:translateY(-1px)}
 html[data-area="chamados"] .area-calls,html[data-area="plantao"] .area-plantao{background:#6257db;color:#fff}
 html[data-theme="light"] .work-area-switch{background:#f2f3fa;border-color:#d8dbe7}
-html[data-theme="light"] .work-area-switch a:not(.area-plantao):not(.area-calls:hover),html[data-theme="light"] .work-area-switch a:not([aria-current]){color:#343b4c}
+html[data-theme="light"] .work-area-switch a:not([aria-current]){color:#343b4c}
 html[data-theme="light"][data-area="chamados"] .area-calls,html[data-theme="light"][data-area="plantao"] .area-plantao{color:#fff}
 .plantao-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:16px}
 .plantao-actions .verdana-access{margin:0}
