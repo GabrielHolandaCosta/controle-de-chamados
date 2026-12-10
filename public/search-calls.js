@@ -3,8 +3,10 @@
   if (!controls) return;
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'global-search-open';
-  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg><span>Buscar atendimentos</span>';
-  controls.before(button);
+  button.setAttribute('aria-label', 'Buscar atendimentos'); button.title = 'Buscar atendimentos';
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg>';
+  const areas = document.querySelector('.work-area-switch');
+  if (areas) areas.append(button); else controls.before(button);
   const dialog = document.createElement('dialog'); dialog.className = 'global-search-dialog';
   dialog.setAttribute('aria-labelledby', 'globalSearchTitle');
   dialog.innerHTML = '<div class="global-search-head"><div><p class="global-search-kicker">BUSCA GERAL</p><h2 id="globalSearchTitle">Encontrar atendimento</h2><p>Pesquise em todas as datas desta área.</p></div><button type="button" class="global-search-close" aria-label="Fechar busca">×</button></div><label for="globalSearchInput">Descrição, solicitante, setor ou OS</label><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Digite para pesquisar"><p class="global-search-status" role="status" aria-live="polite">Digite para iniciar a busca.</p><div class="global-search-results"></div>';
