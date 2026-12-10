@@ -3,3 +3,89 @@
 @media(max-width:700px){.controls .global-search-open{grid-column:1;grid-row:1;justify-self:start;align-self:end;z-index:1;width:44px;height:44px;min-height:44px}.controls>.control-block:has(#newDate){grid-column:1/-1;grid-row:1;padding-left:54px}}
 @media(max-width:600px){.global-search-dialog{padding:18px}.global-search-result{grid-template-columns:1fr}.global-search-result time{grid-column:1;grid-row:auto}}
 .global-search-highlight{outline:3px solid #9589ff;outline-offset:-3px}
+
+.global-search-open {
+  position: relative;
+}
+
+.pending-count {
+  position: absolute;
+  inset: -4px -4px auto auto;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: #5146bf;
+  color: #fff;
+  font: 700 10px/1 "DM Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .pending-count {
+  background: #b4aaff;
+  color: #18142e;
+}
+
+.pending-count[hidden] {
+  display: none;
+}
+
+.global-search-head {
+  align-items: center;
+}
+
+.global-search-head h2 {
+  margin: 0;
+}
+
+.global-search-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.global-search-tabs button {
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font: 700 13px "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+.global-search-tabs button[aria-selected="true"] {
+  background: #5146bf;
+  color: #fff;
+}
+
+.global-search-tabs button:focus-visible,
+.global-search-close:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+.global-search-hint {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.global-search-dialog [role="tabpanel"][hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .global-search-tabs button {
+    min-height: 44px;
+  }
+}

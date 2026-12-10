@@ -35,7 +35,44 @@ const request=async(route,cookie,method='GET',body)=>{const r=await fetch(origin
  for(const width of [390,1366]){const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});await page.context().addCookies([{name:'session',value:a.split('=')[1],url:origin}]);await page.goto(origin+'/plantao',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Ajuda',exact:true}).click();assert(await page.locator('.guided-help').isVisible());assert.match(await page.locator('.guided-help-progress').innerText(),/Passo 1 de/);await page.locator('.guided-help-frame').waitFor({state:'visible'});const box=await page.locator('.guided-help').boundingBox();assert(box.x>=0&&box.x+box.width<=width);await page.locator('.guided-help-next').click();assert.match(await page.locator('#guidedHelpTitle').innerText(),/Registrar/);await page.locator('.guided-help-prev').click();assert.match(await page.locator('#guidedHelpTitle').innerText(),/área/);for(let i=0;i<stepsForGuide();i++)await page.locator('.guided-help-next').click();assert.equal(await page.locator('.guided-help').isVisible(),false);assert.equal(await page.evaluate(()=>window.scrollY),0);await page.close()}
  for(const width of [390,1366]){const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});await page.context().addCookies([{name:'session',value:a.split('=')[1],url:origin}]);await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('Histórico'));assert((await page.getByRole('button',{name:'Buscar atendimentos'}).boundingBox()).width<=44);{const icon=await page.locator('.global-search-open').boundingBox(),date=await page.locator('#newDate').boundingBox();assert(icon.x+icon.width<=date.x+1,'lupa e data não devem se sobrepor');assert(Math.abs(icon.y-date.y)<12,'lupa deve ficar alinhada à data');}await page.getByRole('button',{name:'Buscar atendimentos'}).click();await page.locator('#globalSearchInput').fill('comum');assert.equal(await page.locator('.global-search-result').count(),1);await page.locator('#globalSearchInput').fill('plantao atualizado');assert.equal(await page.locator('.global-search-result').count(),0);await page.locator('#globalSearchInput').fill('comum');await page.locator('.global-search-result').click();assert.equal(await page.locator('#filterDate').inputValue(),'2026-12-01');assert(await page.locator('[data-date="2026-12-01"]').isVisible());assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.goto(origin+'/plantao',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('Histórico'));assert((await page.getByRole('button',{name:'Buscar atendimentos'}).boundingBox()).width<=44);{const icon=await page.locator('.global-search-open').boundingBox(),date=await page.locator('#newDate').boundingBox();assert(icon.x+icon.width<=date.x+1,'lupa e data não devem se sobrepor');assert(Math.abs(icon.y-date.y)<12,'lupa deve ficar alinhada à data');}await page.getByRole('button',{name:'Buscar atendimentos'}).click();await page.locator('#globalSearchInput').fill('plantao atualizado');assert.equal(await page.locator('.global-search-result').count(),1);await page.locator('#globalSearchInput').fill('comum');assert.equal(await page.locator('.global-search-result').count(),0);await page.close()}
  const pendingData={'2026-12-01':[{_id:'p1',service:'Verificar impressora',opened:'SIM',start:'09:00'},{_id:'p2',service:'Atendimento finalizado',opened:'NÃO',start:'10:00',end:'10:30'},{_id:'p3',opened:'NÃO'}]};await request('/api/calls',b,'PUT',{records:pendingData});
- for(const width of [320,390,1366]){const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});await page.context().addCookies([{name:'session',value:b.split('=')[1],url:origin}]);await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('Histórico'));await page.locator('.pending-open').click();assert.equal(await page.locator('.pending-item').count(),1);assert.match(await page.locator('.pending-item').innerText(),/Final, OS/);assert.doesNotMatch(await page.locator('.pending-list').innerText(),/Atendimento finalizado/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.locator('.pending-item').click();assert.equal(await page.locator('#filterDate').inputValue(),'2026-12-01');assert.deepEqual((await request('/api/calls',b)).data.records,pendingData);await page.close()}
+ for(const width of [320,390,1366]){
+  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
+  await page.context().addCookies([{name:'session',value:b.split('=')[1],url:origin}]);
+  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+  const launcher=page.getByRole('button',{name:/Buscar atendimentos e conferir pendências/});
+  const badge=launcher.locator('.pending-count');
+  await badge.waitFor({state:'visible'});
+  assert.equal(await badge.textContent(),'1');
+  assert.equal(await page.locator('.work-area-switch button').count(),0);
+  const icon=await launcher.boundingBox(), date=await page.locator('#newDate').boundingBox();
+  assert(icon.x+icon.width<date.x);
+  await launcher.click();
+  const dialog=page.getByRole('dialog',{name:'Atendimentos'});
+  const searchTab=dialog.getByRole('tab',{name:'Buscar'});
+  const pendingTab=dialog.getByRole('tab',{name:'Pendências'});
+  assert(await dialog.getByRole('searchbox').isVisible());
+  await searchTab.focus();
+  await searchTab.press('ArrowRight');
+  assert.equal(await pendingTab.getAttribute('aria-selected'),'true');
+  assert.equal(await dialog.getByRole('searchbox').count(),0);
+  assert.equal(await dialog.locator('.pending-item').count(),1);
+  assert.match(await dialog.locator('.pending-item').innerText(),/Final, OS/);
+  assert.doesNotMatch(await dialog.locator('.pending-list').innerText(),/Atendimento finalizado/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await dialog.locator('.pending-item').click();
+  assert.equal(await page.locator('#filterDate').inputValue(),'2026-12-01');
+  assert.equal(await dialog.isVisible(),false);
+  assert.deepEqual((await request('/api/calls',b)).data.records,pendingData);
+  await page.goto(origin+'/plantao',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('Histórico'));
+  await launcher.click();
+  await pendingTab.click();
+  assert.equal(await badge.isVisible(),false);
+  assert.match(await dialog.locator('.pending-status').innerText(),/Nenhum atendimento/);
+  await pendingTab.press('Escape');
+  await page.waitForFunction(()=>document.activeElement?.classList.contains('global-search-open'));
+  await page.close();
+ }
  await browser.close();console.log('Plantão, importação, exportação, guia, busca e pendências: OK');
  }finally{child.kill();}})().catch(error=>{console.error(error);process.exitCode=1});
 function stepsForGuide(){return 10}
