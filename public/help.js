@@ -63,7 +63,7 @@
     {
       title: 'Separar os plantões',
       controls: ['.area-plantao'],
-      tips: ['Abra Plantão para registrar os atendimentos de plantão separados dos chamados.', 'Em Exportar plantão, escolha um dia, mês, intervalo ou todas as datas para baixar a planilha.']
+      tips: ['Abra Plantão para registrar os atendimentos separados dos chamados.', 'Use a data em que o plantão começou, inclusive para atendimentos após a meia-noite. Se terminar no dia seguinte, informe os horários normalmente.', 'Em Exportar plantão, escolha um dia, mês, intervalo ou todas as datas.']
     },
     {
       title: 'Usar notas e mudar o tema',
