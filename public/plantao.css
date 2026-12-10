@@ -9,8 +9,6 @@ html[data-theme="light"] .work-area-switch a:not([aria-current]){color:#343b4c}
 html[data-theme="light"][data-area="chamados"] .area-calls,html[data-theme="light"][data-area="plantao"] .area-plantao{color:#fff}
 .plantao-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:16px}
 .plantao-actions .verdana-access{margin:0}
-.plantao-date-hint{margin:10px 4px 18px;color:#697586;font-size:13px;line-height:1.5}
-html[data-theme="dark"] .plantao-date-hint{color:#b5bece}
 .plantao-export{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid #8176ea!important;background:#292640!important;color:#f4f1ff!important;border-radius:10px;padding:8px 16px;font:700 12px "DM Sans",sans-serif;cursor:pointer}
 .plantao-dialog{width:min(92vw,520px);max-height:90dvh;overflow:auto;padding:24px;border:1px solid #44495c;border-radius:18px;background:#171a24;color:#f6f6fb;box-shadow:0 24px 80px #0008}
 .plantao-dialog::backdrop{background:#080a12bd}.plantao-dialog h2{margin:5px 0 8px}.plantao-dialog p{color:#aeb6c8;line-height:1.5}.plantao-dialog label{display:grid;gap:8px;margin:16px 0;font-weight:700}.plantao-dialog input,.plantao-dialog select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #42495b;border-radius:9px;background:#10131c;color:inherit;color-scheme:dark}.plantao-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.plantao-dialog button{min-height:44px;padding:0 16px;border-radius:9px;cursor:pointer}.plantao-dialog .cancel{border:1px solid #42495b;background:transparent;color:inherit}.plantao-dialog .confirm{border:0;background:#9688f7;color:#151220;font-weight:800}.plantao-dialog .status{min-height:1.5em;color:#edbd8e}
