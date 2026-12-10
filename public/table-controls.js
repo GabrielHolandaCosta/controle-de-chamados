@@ -331,6 +331,11 @@
   function updateVisibleDays() {
     document.querySelectorAll('#days > .day-card').forEach(card => updateDayToggle(card, card.dataset.date));
   }
+  document.addEventListener('calls:show-date', event => {
+    if (typeof event.detail?.date !== 'string') return;
+    collapsedDays.delete(event.detail.date);
+    updateVisibleDays();
+  });
 
   const collapseDialog = document.createElement('dialog');
   collapseDialog.className = 'collapse-dialog';
