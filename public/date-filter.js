@@ -38,6 +38,8 @@
   };
   const apply = () => { from.value = start.value; activeEnd = start.value === end.value ? '' : end.value; touched = true; render(); };
   days = () => Object.keys(records).filter(date => !from.value || (activeEnd ? date >= from.value && date <= activeEnd : date === from.value)).sort();
+  from.value = localDate();
+  render();
   from.addEventListener('change', () => { touched = true; activeEnd = ''; }, true);
   clear.addEventListener('click', () => { touched = true; activeEnd = ''; }, true);
   today?.addEventListener('click', () => { touched = true; activeEnd = ''; }, true);
