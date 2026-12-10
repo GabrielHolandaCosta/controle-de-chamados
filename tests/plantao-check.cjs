@@ -73,6 +73,34 @@ const request=async(route,cookie,method='GET',body)=>{const r=await fetch(origin
   await page.waitForFunction(()=>document.activeElement?.classList.contains('global-search-open'));
   await page.close();
  }
- await browser.close();console.log('Plantão, importação, exportação, guia, busca e pendências: OK');
+ for (const width of [390,1366]) {
+  const page=await browser.newPage({viewport:{width,height:850}});
+  await page.context().addCookies([{name:'session',value:a.split('=')[1],url:origin}]);
+  await page.goto(origin+'/');await page.getByRole('button',{name:'Ver todas as datas'}).click();
+  const selectedRow=page.locator('tbody tr').filter({has:page.locator('input[data-field=service]')}).last();
+  if(width===390)await selectedRow.locator('.mobile-call-summary').click();
+  const sector=selectedRow.locator('input[data-field=department]');
+  assert.equal(await sector.inputValue(),'TI');assert.equal(await sector.getAttribute('readonly'),'');
+  await sector.click();await page.locator('.sector-option').first().waitFor();
+  assert.equal(await page.locator('.sector-option').count(),146);
+  await page.locator('#sectorSearch').fill('recepção 3 manga');
+  assert.equal(await page.locator('.sector-option').count(),1);
+  await page.locator('#sectorSearch').press('ArrowDown');await page.keyboard.press('Enter');
+  assert.equal(await sector.inputValue(),'MEDRADIUS MANGABEIRAS > RECEPCAO 3 MANGA');
+  await page.waitForTimeout(1000);
+  assert((await request('/api/calls',a)).data.records['2026-12-01'].some(r=>r.department==='MEDRADIUS MANGABEIRAS > RECEPCAO 3 MANGA'));
+  await sector.click();await page.locator('#sectorSearch').fill('naoexiste123');assert.equal(await page.locator('.sector-option').count(),0);
+  await page.locator('.sector-cancel').click();assert.equal(await sector.inputValue(),'MEDRADIUS MANGABEIRAS > RECEPCAO 3 MANGA');
+  await sector.click();await page.locator('#sectorSearch').fill('gruta cardio');assert.equal(await page.locator('.sector-option').count(),1);
+  assert.equal(await page.locator('#sectorDialog').evaluate(el=>el.scrollWidth>el.clientWidth),false);
+  for(const theme of ['light','dark']){await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);await page.screenshot({path:path.join(tmp,`setores-${width}-${theme}.png`)});}
+  await page.locator('.sector-clear').click();assert.equal(await sector.inputValue(),'');
+  await sector.click();await page.locator('#sectorSearch').fill('TI');await page.locator('.sector-cancel').click();
+  // Restore the legacy fixture: selecting a sector never rewrites another field.
+  assert.equal(await selectedRow.locator('input[data-field=requester]').inputValue(),'Teste');
+  await page.evaluate(()=>{const r=Object.values(records).flat().find(r=>r.service==='Importado');r.department='TI';persist();});
+  await page.waitForTimeout(500);await page.close();
+ }
+ console.log('Capturas de teste:',tmp);await browser.close();console.log('Plantão, importação, exportação, guia, busca, pendências e setores: OK');
  }finally{child.kill();}})().catch(error=>{console.error(error);process.exitCode=1});
 function stepsForGuide(){return 10}
