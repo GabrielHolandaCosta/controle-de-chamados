@@ -44,15 +44,29 @@ test('a escala funciona pela tela de plantão com servidor real', async () => {
       const page = await browser.newPage({viewport:{width,height:850}});
       await page.context().addCookies([{name:'session',value:cookie.split('=')[1],url:base}]);
       await page.goto(base+'/plantao',{waitUntil:'domcontentloaded'});
-      await page.getByRole('button',{name:'Minha escala'}).click();
+      await page.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('Histórico'));
+      if (cookie === bia) {
+        await page.locator('#newDate').fill('2026-12-04');
+        await page.getByRole('button',{name:'+ Adicionar atendimento'}).click();
+        await page.getByRole('dialog',{name:'Confira sua escala'}).waitFor();
+        assert.match(await page.locator('.week-warning-message').innerText(), /outra pessoa/);
+        await page.getByRole('button',{name:'Fechar aviso'}).click();
+      }
+      await page.locator('#newDate').fill(start);
+      await page.getByRole('button',{name:'+ Adicionar atendimento'}).click();
+      await page.getByRole('dialog',{name:'Confira sua escala'}).waitFor();
+      await page.getByRole('button',{name:'Abrir minha escala'}).click();
       await page.locator('[name=startDate]').fill(start);
       await page.locator('[name=endDate]').fill(end);
       await page.getByRole('button',{name:'Reservar período'}).click();
       await page.getByText('Período reservado com sucesso.').waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
-      const dialog = await page.locator('.week-dialog').boundingBox();
+      const dialog = await page.locator('.week-dialog[open]').boundingBox();
       assert(dialog.x>=0 && dialog.x+dialog.width<=width);
       await page.getByRole('button',{name:'Fechar escala'}).click();
+      await page.locator('#newDate').fill(start);
+      await page.getByRole('button',{name:'+ Adicionar atendimento'}).click();
+      await page.locator(`[data-date="${start}"] tbody tr`).waitFor();
       await page.close();
     }
     const response = await fetch(base+'/api/plantao/weeks',{headers:{cookie:admin}});

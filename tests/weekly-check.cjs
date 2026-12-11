@@ -77,6 +77,8 @@ test('escala respeita datas inclusivas, permissões e concorrência', async () =
     const endpoint = '/api/plantao/weeks';
     const calls = {'2026-12-04':[{_id:'existente',service:'Atendimento anterior',start:'23:00',end:'01:00'}]};
     assert.equal((await request('PUT','/api/plantao/calls',ana,{records:calls})).status,200);
+    const blank = {'2026-12-04':[...calls['2026-12-04'], {opened:'NÃO'}]};
+    assert.equal((await request('PUT','/api/plantao/calls',ana,{records:blank})).status,403);
     assert.equal((await request('GET',endpoint)).status, 401);
     assert.equal((await request('POST',endpoint,admin,{startDate:'2026-12-04',endDate:'2026-12-11'})).status, 403);
     for (const range of [
@@ -90,6 +92,13 @@ test('escala respeita datas inclusivas, permissões e concorrência', async () =
     ]);
     assert.deepEqual(competing.map(result=>result.status).sort(), [201,409]);
     const winner = competing.find(result=>result.status===201).body.week;
+    const winnerCookie = winner.userId === 2 ? ana : bia;
+    const otherCookie = winner.userId === 2 ? bia : ana;
+    const otherRecords = winner.userId === 2 ? {'2026-12-04':[{opened:'NÃO'}]} : blank;
+    assert.equal((await request('PUT','/api/plantao/calls',otherCookie,{records:otherRecords})).status,403);
+    const winnerRecords = winner.userId === 2 ? blank : {'2026-12-04':[{opened:'NÃO'}]};
+    assert.equal((await request('PUT','/api/plantao/calls',winnerCookie,{records:winnerRecords})).status,200);
+    assert.equal((await request('PUT','/api/plantao/calls',winnerCookie,{records:winner.userId === 2 ? calls : {}})).status,200);
     assert.equal((await request('POST',endpoint,bia,{startDate:'2026-12-11',endDate:'2026-12-17'})).status,409);
     const adjacent = await request('POST',endpoint,bia,{startDate:'2026-12-12',endDate:'2026-12-12'});
     assert.equal(adjacent.status, 201);

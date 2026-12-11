@@ -51,7 +51,7 @@ async function exportOfficialPlantao(filters) {
     const title = line;
     sheet.mergeCells(title,3,title+2,11);
     const titleCell = sheet.getCell(title,3);
-    titleCell.value = `PLANTÃO MEDRADIUS - PERÍODO: ${shortDate(week.startDate)} A ${shortDate(week.endDate)} - ${week.username}`;
+    titleCell.value = `PLANTÃO MEDRADIUS - PERÍODO: ${shortDate(week.startDate)} A ${shortDate(week.endDate)} - ${week.displayName || week.username}`;
     titleCell.font = {name:'Calibri',size:30,bold:true};
     titleCell.alignment = {horizontal:'center',vertical:'middle',wrapText:true};
     const header = title + 3;

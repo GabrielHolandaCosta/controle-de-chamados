@@ -1,5 +1,5 @@
 const appScript = document.createElement('script');
-appScript.src = '/assets/js/app.js?v=13';
+appScript.src = '/assets/js/app.js?v=14';
 appScript.async = false;
 appScript.onload = () => {
   const dateFilter = document.createElement('script');

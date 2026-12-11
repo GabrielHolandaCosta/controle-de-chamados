@@ -9,6 +9,21 @@
   button.textContent = 'Minha escala';
   actions.append(button);
 
+  const warning = document.createElement('dialog');
+  warning.className = 'week-dialog';
+  warning.setAttribute('aria-labelledby', 'weekWarningTitle');
+  warning.innerHTML = `<div class="week-head"><div><p class="week-kicker">ESCALA DE PLANTÃO</p><h2 id="weekWarningTitle">Confira sua escala</h2><p class="week-warning-message"></p></div><button type="button" class="week-close" aria-label="Fechar aviso">×</button></div><div class="week-warning-actions"><button type="button" class="week-warning-cancel">Fechar</button><button type="button" class="week-submit week-warning-open">Abrir minha escala</button></div>`;
+  document.body.append(warning);
+  warning.querySelector('.week-close').onclick = () => warning.close();
+  warning.querySelector('.week-warning-cancel').onclick = () => warning.close();
+  warning.querySelector('.week-warning-open').onclick = () => { warning.close(); button.click(); };
+  window.showPlantaoScheduleWarning = occupied => {
+    warning.querySelector('.week-warning-message').textContent = occupied
+      ? 'Esta data já pertence à escala de outra pessoa. Escolha uma data do seu período ou consulte a escala.'
+      : 'Para adicionar um atendimento, reserve primeiro um período que inclua a data selecionada.';
+    if (!warning.open) warning.showModal();
+  };
+
   const dialog = document.createElement('dialog');
   dialog.className = 'week-dialog';
   dialog.setAttribute('aria-labelledby', 'weekTitle');
@@ -68,7 +83,7 @@
       const period = document.createElement('strong');
       period.textContent = `${format(week.startDate)} até ${format(week.endDate)}`;
       const name = document.createElement('span');
-      name.textContent = String(week.userId) === String(user?.id) ? `${week.username} · Seu período` : week.username;
+      name.textContent = String(week.userId) === String(user?.id) ? `${week.displayName || week.username} · Seu período` : (week.displayName || week.username);
       info.append(period, name);
       row.append(info);
       if (String(week.userId) === String(user?.id) || user?.role === 'admin') {
