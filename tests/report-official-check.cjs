@@ -42,3 +42,29 @@ test('planilha oficial preserva períodos completos e soma atendimentos', async 
   calls.push({date:'2026-12-12',userId:2,service:'Sem escala',start:'12:00',end:'13:00'});
   await assert.rejects(context.exportOfficialPlantao({from:'2026-12-01',to:'2026-12-31',user:''}),/sem período/);
 });
+
+test('período histórico de byrons é incluído sem alterar a escala', async () => {
+  const weeks = [{startDate:'2026-12-04',endDate:'2026-12-11',userId:3,username:'outro'}];
+  const calls = [{date:'2026-12-10',userId:2,username:'byrons',displayName:'Byron Medeiros',service:'VPN',start:'22:27',end:'02:16'}];
+  let workbook;
+  class Workbook extends ExcelJS.Workbook { constructor() { super(); workbook=this; } }
+  const queries=[];
+  const context={
+    URLSearchParams, Blob, setTimeout:fn=>fn(),
+    URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}},
+    document:{createElement:()=>({click(){}})}, window:{ExcelJS:{Workbook}},ExcelJS:{Workbook},
+    duration:()=>229,
+    fetch:async url=>{queries.push(url);return {ok:true,json:async()=>url.startsWith('/api/plantao/weeks')?{weeks}:{entries:calls}};}
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('public/report-official.js','utf8'),context);
+  await context.exportOfficialPlantao({from:'2026-12-10',to:'2026-12-10',user:'2'});
+  assert.match(queries[0],/from=2026-12-04/);
+  assert.match(queries[1],/to=2026-12-11/);
+  assert.match(workbook.getWorksheet('Sobreaviso').getCell('C2').value,/04\/12 A 11\/12 - Byron Medeiros/);
+  assert.equal(weeks.length,1);
+  await context.exportOfficialPlantao({from:'2026-12-01',to:'2026-12-31',user:''});
+  assert.equal(workbook.getWorksheet('Sobreaviso').getSheetValues().filter(row=>row && row[10] === 'TOTAL').length,2);
+  weeks.push({startDate:'2026-12-08',endDate:'2026-12-11',userId:2,username:'byrons'});
+  await assert.rejects(context.exportOfficialPlantao({from:'2026-12-10',to:'2026-12-10',user:'2'}),/parcialmente sobreposto/);
+});

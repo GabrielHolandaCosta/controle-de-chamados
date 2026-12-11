@@ -1,27 +1,43 @@
 'use strict';
 
 async function exportOfficialPlantao(filters) {
+  const legacyStart = '2026-12-04', legacyEnd = '2026-12-11';
+  const includesLegacy = (!filters.from || filters.from <= legacyEnd) && (!filters.to || filters.to >= legacyStart);
   const query = new URLSearchParams();
-  if (filters.from) query.set('from', filters.from);
-  if (filters.to) query.set('to', filters.to);
+  if (filters.from) query.set('from', includesLegacy && filters.from > legacyStart ? legacyStart : filters.from);
+  if (filters.to) query.set('to', includesLegacy && filters.to < legacyEnd ? legacyEnd : filters.to);
   const response = await fetch('/api/plantao/weeks?' + query, {cache:'no-store'});
   if (!response.ok) throw new Error('Não foi possível consultar os períodos de plantão.');
-  let weeks = (await response.json()).weeks;
+  let weeks = [...(await response.json()).weeks];
   if (filters.user) weeks = weeks.filter(week => String(week.userId) === filters.user);
-  if (!weeks.length) throw new Error('Nenhum período de plantão encontrado para a seleção.');
-  weeks.sort((a,b) => a.startDate.localeCompare(b.startDate));
-
   // A period that touches the requested month is exported in full.
-  const from = weeks.reduce((value, week) => week.startDate < value ? week.startDate : value, weeks[0].startDate);
-  const to = weeks.reduce((value, week) => week.endDate > value ? week.endDate : value, weeks[0].endDate);
+  const from = weeks.reduce((value, week) => !value || week.startDate < value ? week.startDate : value, includesLegacy ? legacyStart : filters.from);
+  const to = weeks.reduce((value, week) => !value || week.endDate > value ? week.endDate : value, includesLegacy ? legacyEnd : filters.to);
   const report = new URLSearchParams({type:'plantao'});
-  if (filters.from) report.set('from', from < filters.from ? from : filters.from);
-  if (filters.to) report.set('to', to > filters.to ? to : filters.to);
+  if (filters.from) report.set('from', from && from < filters.from ? from : filters.from);
+  if (filters.to) report.set('to', to && to > filters.to ? to : filters.to);
   if (filters.user) report.set('user', filters.user);
   const callsResponse = await fetch('/api/admin/report?' + report, {cache:'no-store'});
   if (!callsResponse.ok) throw new Error('Não foi possível carregar os atendimentos de plantão.');
   const calls = (await callsResponse.json()).entries;
-  const unassigned = calls.filter(call => !weeks.some(week => String(week.userId) === String(call.userId) && call.date >= week.startDate && call.date <= week.endDate));
+  if (includesLegacy) {
+    const legacyCalls = calls.filter(call => call.username === 'byrons' && call.date >= legacyStart && call.date <= legacyEnd);
+    const legacyIds = [...new Set(legacyCalls.map(call => String(call.userId)))];
+    if (legacyIds.length === 1) {
+      const id = legacyIds[0];
+      const overlap = weeks.filter(week => String(week.userId) === id && week.startDate <= legacyEnd && week.endDate >= legacyStart);
+      const exact = overlap.some(week => week.startDate === legacyStart && week.endDate === legacyEnd);
+      if (!exact && overlap.length) throw new Error('O plantão histórico de byrons tem um período cadastrado parcialmente sobreposto. Ajuste a escala antes de exportar.');
+      if (!exact) {
+        const call = legacyCalls[0];
+        weeks.push({startDate:legacyStart,endDate:legacyEnd,userId:call.userId,username:call.username,displayName:call.displayName});
+      }
+    }
+  }
+  weeks = weeks.filter(week => (!filters.from || week.endDate >= filters.from) && (!filters.to || week.startDate <= filters.to));
+  if (!weeks.length) throw new Error('Nenhum período de plantão encontrado para a seleção.');
+  weeks.sort((a,b) => a.startDate.localeCompare(b.startDate));
+  const unassigned = calls.filter(call => (!filters.from || call.date >= filters.from) && (!filters.to || call.date <= filters.to) && !weeks.some(week => String(week.userId) === String(call.userId) && call.date >= week.startDate && call.date <= week.endDate));
   if (unassigned.length) throw new Error(`${unassigned.length} atendimento(s) sem período de plantão correspondente. Cadastre os períodos antes de exportar.`);
 
   if (!window.ExcelJS) await new Promise((resolve,reject) => {
