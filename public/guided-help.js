@@ -10,7 +10,7 @@
     {title:'Alterar a aparência',text:'Use este botão para escolher o tema claro ou escuro.',target:'#themeToggle'}
   ] : [
     {title:'Escolha a área',text:'Use Chamados para os registros comuns e Plantão para os atendimentos realizados durante o plantão. As áreas são separadas.',target:'.work-area-switch'},
-    {title:plantao?'Registrar um plantão':'Registrar um atendimento',text:plantao?'Escolha a data em que o plantão começou e adicione o atendimento. Os dados são salvos automaticamente.':'Escolha a data, adicione o chamado e preencha os dados. As alterações são salvas automaticamente.',target:'.controls'},
+    {title:plantao?'Registrar um plantão':'Registrar um atendimento',text:plantao?'Em Minha escala, reserve o período de plantão. Depois, escolha a data do atendimento e registre os dados.':'Escolha a data, adicione o chamado e preencha os dados. As alterações são salvas automaticamente.',target:'.controls'},
     {title:'Encontre seus registros',text:'Ao entrar, você vê os atendimentos de hoje, salvo se fixar outro período. Na lupa, escolha Buscar para pesquisar em todas as datas.',target:'.global-search-open',fallback:'.controls'},
     {title:'Confira pendências',text:'Abra a lupa e escolha Pendências para conferir campos em aberto. O número no ícone mostra quantos atendimentos têm sugestões de preenchimento.',target:'.global-search-open',fallback:'.controls'},
     {title:'Preencha os dados',text:'Preencha atendimento, solicitante, setor, horários e OS. No celular, toque em um atendimento para ver os campos.',target:'#days .day-card',fallback:'#emptyState',note:'Ainda não há atendimentos visíveis. A tabela aparecerá aqui quando você adicionar um.'},

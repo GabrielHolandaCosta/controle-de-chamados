@@ -23,6 +23,18 @@ db.exec(`CREATE TABLE IF NOT EXISTS call_links (call_id TEXT NOT NULL, user_id I
 db.exec(`CREATE TABLE IF NOT EXISTS plantao_calls (user_id INTEGER PRIMARY KEY, content TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL, FOREIGN KEY(user_id) REFERENCES users(id));
 CREATE TABLE IF NOT EXISTS plantao_links (call_id TEXT NOT NULL, user_id INTEGER NOT NULL, linked_by INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(call_id,user_id), FOREIGN KEY(user_id) REFERENCES users(id));
 CREATE TABLE IF NOT EXISTS plantao_preferences (user_id INTEGER PRIMARY KEY, pinned_from TEXT, pinned_to TEXT, FOREIGN KEY(user_id) REFERENCES users(id));`);
+db.exec(`CREATE TABLE IF NOT EXISTS plantao_weeks (
+  id INTEGER PRIMARY KEY,
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  user_id INTEGER,
+  username TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS plantao_weeks_dates ON plantao_weeks(start_date, end_date);
+CREATE TRIGGER IF NOT EXISTS preserve_plantao_weeks_on_user_delete
+  BEFORE DELETE ON users BEGIN UPDATE plantao_weeks SET user_id=NULL WHERE user_id=OLD.id; END;`);
 const { promisify } = require('node:util');
 const scrypt = promisify(crypto.scrypt);
 const legacyHash = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -56,6 +68,11 @@ function send(res, status, body, type='application/json') { res.writeHead(status
 function readBody(req) { return new Promise((resolve,reject)=>{let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>{try{resolve(raw ? JSON.parse(raw) : {})}catch{reject(new Error('JSON inválido'))}});req.on('error',reject);}); }
 function userFrom(req) { const token=(req.headers.cookie||'').match(/session=([^;]+)/)?.[1]; const session=token ? sessions.get(token) : null; if(!session)return null; if(session.expiresAt<=Date.now()){sessions.delete(token);return null;} const {expiresAt,...user}=session; return user; }
 function requireUser(req,res) { const user=userFrom(req); if(!user){send(res,401,{error:'Faça login para continuar.'});return null;} return user; }
+function validCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
 function mime(file) { return ({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'})[path.extname(file)] || 'application/octet-stream'; }
 function staticFile(res, file) { const target=path.join(publicRoot,file); if(!target.startsWith(publicRoot) || !fs.existsSync(target)){send(res,404,'Página não encontrada','text/plain');return;} send(res,200,fs.readFileSync(target),mime(target)); }
 function parseRecords(record){try{const value=record?.content?JSON.parse(record.content):null;return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return{}}}
@@ -70,6 +87,56 @@ function syncLinkedCalls(userId,records,callIds,callsTable='calls',linksTable='c
 const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http://${req.headers.host}`), plantao=/^\/api\/plantao\/(calls(?:\/order)?|call-links|date-filter)$/.test(url.pathname), route=plantao?url.pathname.replace('/api/plantao/','/api/'):url.pathname; const callsTable=plantao?'plantao_calls':'calls', linksTable=plantao?'plantao_links':'call_links', prefsTable=plantao?'plantao_preferences':'user_preferences';
   try {
     await adminReady;
+    if (route === '/api/plantao/weeks' && req.method === 'GET') {
+      const user = requireUser(req, res); if (!user) return;
+      const from = url.searchParams.get('from') || '';
+      const to = url.searchParams.get('to') || '';
+      if ((from && !validCalendarDate(from)) || (to && !validCalendarDate(to)) || (from && to && from > to)) {
+        return send(res, 400, {error:'Informe um período válido.'});
+      }
+      const weeks = db.prepare(`SELECT w.id, w.start_date AS startDate, w.end_date AS endDate,
+          w.user_id AS userId, COALESCE(u.username, w.username) AS username, w.created_at AS createdAt
+        FROM plantao_weeks w LEFT JOIN users u ON u.id=w.user_id
+        WHERE (?='' OR w.end_date>=?) AND (?='' OR w.start_date<=?)
+        ORDER BY w.start_date, w.id`).all(from, from, to, to);
+      res.setHeader('Cache-Control', 'no-store');
+      return send(res, 200, {weeks});
+    }
+    if (route === '/api/plantao/weeks' && req.method === 'POST') {
+      const user = requireUser(req, res); if (!user) return;
+      if (user.role === 'admin') return send(res, 403, {error:'Use uma conta de técnico para reservar o plantão.'});
+      const {startDate, endDate} = await readBody(req);
+      if (!validCalendarDate(startDate) || !validCalendarDate(endDate) || startDate > endDate) {
+        return send(res, 400, {error:'Informe datas válidas para o início e o fim do plantão.'});
+      }
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const overlap = db.prepare('SELECT id FROM plantao_weeks WHERE start_date<=? AND end_date>=? LIMIT 1').get(endDate, startDate);
+        if (overlap) {
+          db.exec('ROLLBACK');
+          return send(res, 409, {error:'Já existe um plantão reservado em parte desse período.'});
+        }
+        const createdAt = new Date().toISOString();
+        const inserted = db.prepare('INSERT INTO plantao_weeks(start_date,end_date,user_id,username,created_at) VALUES(?,?,?,?,?)')
+          .run(startDate, endDate, user.id, user.username, createdAt);
+        db.exec('COMMIT');
+        return send(res, 201, {week:{id:Number(inserted.lastInsertRowid), startDate, endDate, userId:user.id, username:user.username, createdAt}});
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    }
+    const weekRoute = route.match(/^\/api\/plantao\/weeks\/(\d+)$/);
+    if (weekRoute && req.method === 'DELETE') {
+      const user = requireUser(req, res); if (!user) return;
+      const id = Number(weekRoute[1]);
+      if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, {error:'Plantão inválido.'});
+      const week = db.prepare('SELECT user_id FROM plantao_weeks WHERE id=?').get(id);
+      if (!week) return send(res, 404, {error:'Plantão não encontrado.'});
+      if (user.role !== 'admin' && week.user_id !== user.id) return send(res, 403, {error:'Somente o responsável ou um administrador pode liberar este plantão.'});
+      db.prepare('DELETE FROM plantao_weeks WHERE id=?').run(id);
+      return send(res, 200, {ok:true});
+    }
     if(route==='/api/date-filter'&&req.method==='GET'){const user=requireUser(req,res);if(!user)return;const row=db.prepare(`SELECT pinned_from,pinned_to FROM ${prefsTable} WHERE user_id=?`).get(user.id);return send(res,200,{pinned:row?{from:row.pinned_from,to:row.pinned_to}:null});}
     if(route==='/api/date-filter'&&req.method==='PUT'){const user=requireUser(req,res);if(!user)return;const {from,to}=await readBody(req);const valid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;if(!valid(from)||!valid(to)||from>to)return send(res,400,{error:'Informe um período válido, com início antes do fim.'});db.prepare(`INSERT INTO ${prefsTable}(user_id,pinned_from,pinned_to) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET pinned_from=excluded.pinned_from,pinned_to=excluded.pinned_to`).run(user.id,from,to);return send(res,200,{pinned:{from,to}});}
     if(route==='/api/date-filter'&&req.method==='DELETE'){const user=requireUser(req,res);if(!user)return;db.prepare(`DELETE FROM ${prefsTable} WHERE user_id=?`).run(user.id);return send(res,200,{pinned:null});}

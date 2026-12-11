@@ -1,0 +1,71 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {spawn} = require('node:child_process');
+const {DatabaseSync} = require('node:sqlite');
+const {chromium} = require('C:/Users/gabrielcosta/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+
+test('a escala funciona pela tela de plantão com servidor real', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plantao-ui-integration-'));
+  fs.mkdirSync(path.join(dir, 'data'));
+  fs.cpSync('public', path.join(dir, 'public'), {recursive:true});
+  fs.copyFileSync('server.js', path.join(dir, 'server.js'));
+  const db = new DatabaseSync(path.join(dir, 'data', 'chamados.db'));
+  db.exec('CREATE TABLE users(id INTEGER PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL,created_at TEXT NOT NULL)');
+  const hash = crypto.createHash('sha256').update('senha-teste').digest('hex');
+  for (const [id, name, role] of [[1,'admin','admin'],[2,'ana','user'],[3,'bia','user']]) {
+    db.prepare('INSERT INTO users VALUES(?,?,?,?,?)').run(id,name,hash,role,'2026-01-01');
+  }
+  db.close();
+  const port = 35000 + Math.floor(Math.random() * 10000);
+  const base = `http://127.0.0.1:${port}`;
+  const child = spawn(process.execPath, [path.join(dir,'server.js')], {env:{...process.env,PORT:String(port)},stdio:'ignore'});
+  let browser;
+  try {
+    let ready = false;
+    for (let i=0; i<100; i++) {
+      try { await fetch(base + '/api/session'); ready=true; break; }
+      catch { await new Promise(resolve => setTimeout(resolve,100)); }
+    }
+    assert.ok(ready);
+    async function login(username) {
+      const response = await fetch(base + '/api/login', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username,password:'senha-teste'})});
+      assert.equal(response.status,200);
+      return response.headers.get('set-cookie').split(';')[0];
+    }
+    const [admin,ana,bia] = await Promise.all(['admin','ana','bia'].map(login));
+    for (const cookie of [ana,bia]) await fetch(base+'/api/help/seen',{method:'PUT',headers:{cookie}});
+    browser = await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+    for (const [width,cookie,start,end] of [[360,ana,'2026-12-04','2026-12-11'],[1366,bia,'2026-12-12','2026-12-18']]) {
+      const page = await browser.newPage({viewport:{width,height:850}});
+      await page.context().addCookies([{name:'session',value:cookie.split('=')[1],url:base}]);
+      await page.goto(base+'/plantao',{waitUntil:'domcontentloaded'});
+      await page.getByRole('button',{name:'Minha escala'}).click();
+      await page.locator('[name=startDate]').fill(start);
+      await page.locator('[name=endDate]').fill(end);
+      await page.getByRole('button',{name:'Reservar período'}).click();
+      await page.getByText('Período reservado com sucesso.').waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
+      const dialog = await page.locator('.week-dialog').boundingBox();
+      assert(dialog.x>=0 && dialog.x+dialog.width<=width);
+      await page.getByRole('button',{name:'Fechar escala'}).click();
+      await page.close();
+    }
+    const response = await fetch(base+'/api/plantao/weeks',{headers:{cookie:admin}});
+    assert.equal(response.status,200);
+    assert.deepEqual((await response.json()).weeks.map(w=>[w.startDate,w.endDate,w.username]).sort(),[
+      ['2026-12-04','2026-12-11','ana'],['2026-12-12','2026-12-18','bia']
+    ]);
+    const unauthenticated = await fetch(base+'/api/plantao/weeks');
+    assert.equal(unauthenticated.status,401);
+  } finally {
+    if (browser) await browser.close();
+    child.kill();
+    if (child.exitCode === null) await new Promise(resolve=>child.once('exit',resolve));
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+});

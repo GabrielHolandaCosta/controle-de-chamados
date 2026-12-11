@@ -1,0 +1,106 @@
+'use strict';
+
+async function exportOfficialPlantao(filters) {
+  const query = new URLSearchParams();
+  if (filters.from) query.set('from', filters.from);
+  if (filters.to) query.set('to', filters.to);
+  const response = await fetch('/api/plantao/weeks?' + query, {cache:'no-store'});
+  if (!response.ok) throw new Error('Não foi possível consultar os períodos de plantão.');
+  let weeks = (await response.json()).weeks;
+  if (filters.user) weeks = weeks.filter(week => String(week.userId) === filters.user);
+  if (!weeks.length) throw new Error('Nenhum período de plantão encontrado para a seleção.');
+  weeks.sort((a,b) => a.startDate.localeCompare(b.startDate));
+
+  // A period that touches the requested month is exported in full.
+  const from = weeks.reduce((value, week) => week.startDate < value ? week.startDate : value, weeks[0].startDate);
+  const to = weeks.reduce((value, week) => week.endDate > value ? week.endDate : value, weeks[0].endDate);
+  const report = new URLSearchParams({type:'plantao'});
+  if (filters.from) report.set('from', from < filters.from ? from : filters.from);
+  if (filters.to) report.set('to', to > filters.to ? to : filters.to);
+  if (filters.user) report.set('user', filters.user);
+  const callsResponse = await fetch('/api/admin/report?' + report, {cache:'no-store'});
+  if (!callsResponse.ok) throw new Error('Não foi possível carregar os atendimentos de plantão.');
+  const calls = (await callsResponse.json()).entries;
+  const unassigned = calls.filter(call => !weeks.some(week => String(week.userId) === String(call.userId) && call.date >= week.startDate && call.date <= week.endDate));
+  if (unassigned.length) throw new Error(`${unassigned.length} atendimento(s) sem período de plantão correspondente. Cadastre os períodos antes de exportar.`);
+
+  if (!window.ExcelJS) await new Promise((resolve,reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    script.onload = resolve; script.onerror = reject; document.head.append(script);
+  });
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet('Sobreaviso');
+  sheet.pageSetup = {paperSize:9, orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0};
+  sheet.columns = [{width:3},{width:3},{width:22.43},{width:48},{width:19.57},{width:19.57},{width:18.29},{width:12},{width:12},{width:16.71},{width:17.29}];
+  const border = {style:'thin', color:{argb:'FF000000'}};
+  const cellStyle = (cell, shaded) => {
+    cell.font = {name:'Calibri',size:11,color:{argb:'FF000000'}};
+    cell.alignment = {horizontal:'center',vertical:'middle',wrapText:true};
+    cell.border = {top:border,bottom:border,left:border,right:border};
+    if (shaded) cell.fill = {type:'pattern',pattern:'solid',fgColor:{argb:'FFE5E5E5'}};
+  };
+  const shortDate = value => value.slice(8,10) + '/' + value.slice(5,7);
+  const timeValue = value => {
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value || '')) return null;
+    const [hours,minutes] = value.split(':').map(Number);
+    return (hours * 60 + minutes) / 1440;
+  };
+  let line = 2;
+  for (const week of weeks) {
+    const title = line;
+    sheet.mergeCells(title,3,title+2,11);
+    const titleCell = sheet.getCell(title,3);
+    titleCell.value = `PLANTÃO MEDRADIUS - PERÍODO: ${shortDate(week.startDate)} A ${shortDate(week.endDate)} - ${week.username}`;
+    titleCell.font = {name:'Calibri',size:30,bold:true};
+    titleCell.alignment = {horizontal:'center',vertical:'middle',wrapText:true};
+    const header = title + 3;
+    const labels = ['DIA DA SEMANA','ATENDIMENTO REALIZADOS','SOLICITANTE','SETOR SOLICITANTE','CHAMADO ABERTO','INÍCIO','FINAL','OS','TOTAL'];
+    labels.forEach((label,i) => {const cell=sheet.getCell(header,i+3);cell.value=label;cellStyle(cell,false);cell.font={...cell.font,bold:true,size:i<2?13:11};});
+    sheet.getRow(header).height = 31;
+    let current = new Date(week.startDate+'T12:00:00Z');
+    const finish = new Date(week.endDate+'T12:00:00Z');
+    let rowNumber = header + 1, dayIndex = 0, subtotal = 0;
+    const firstData = rowNumber;
+    while (current <= finish) {
+      const day = current.toISOString().slice(0,10);
+      const entries = calls.filter(call => String(call.userId) === String(week.userId) && call.date === day)
+        .sort((a,b) => a.start.localeCompare(b.start));
+      const list = entries.length ? entries : [null];
+      const firstRow = rowNumber;
+      for (const entry of list) {
+        for (let column=3;column<=11;column++) cellStyle(sheet.getCell(rowNumber,column),dayIndex%2===1);
+        const label = `${current.toLocaleDateString('pt-BR',{weekday:'long',timeZone:'UTC'})} ${shortDate(day)}`;
+        if (rowNumber === firstRow) sheet.getCell(rowNumber,3).value = label;
+        if (entry) {
+          const start=timeValue(entry.start), end=timeValue(entry.end);
+          const values=[entry.service,entry.requester,entry.department,entry.opened,start,end,entry.os];
+          values.forEach((value,i)=>{sheet.getCell(rowNumber,i+4).value=value || (value===0?0:'');});
+          sheet.getCell(rowNumber,8).numFmt='h:mm';sheet.getCell(rowNumber,9).numFmt='h:mm';
+          if (start!==null && end!==null) {
+            const minutes=duration(entry);subtotal+=minutes;
+            sheet.getCell(rowNumber,11).value={formula:`MOD(I${rowNumber}-H${rowNumber},1)`,result:minutes/1440};
+            sheet.getCell(rowNumber,11).numFmt='[h]:mm:ss';
+          }
+          sheet.getRow(rowNumber).height=Math.min(100,Math.max(28,Math.ceil(String(entry.service||'').length/42)*15));
+        } else {
+          sheet.getCell(rowNumber,4).value='SEM ATENDIMENTOS';
+          sheet.getRow(rowNumber).height=25;
+        }
+        rowNumber++;
+      }
+      if (rowNumber-firstRow>1) sheet.mergeCells(firstRow,3,rowNumber-1,3);
+      current.setUTCDate(current.getUTCDate()+1);dayIndex++;
+    }
+    const totalLabel=sheet.getCell(rowNumber,10), total=sheet.getCell(rowNumber,11);
+    cellStyle(totalLabel,false);cellStyle(total,false);
+    totalLabel.value='TOTAL';total.value={formula:`SUM(K${firstData}:K${rowNumber-1})`,result:subtotal/1440};total.numFmt='[h]:mm:ss';
+    for (const cell of [totalLabel,total]) {cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};cell.font={name:'Calibri',size:11,bold:true};}
+    sheet.getRow(rowNumber).height=25;line=rowNumber+3;
+  }
+  book.calcProperties.fullCalcOnLoad = true;
+  const bytes=await book.xlsx.writeBuffer();
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const link=document.createElement('a');link.href=url;link.download='sobreaviso-ti.xlsx';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}

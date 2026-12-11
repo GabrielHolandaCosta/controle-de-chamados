@@ -40,6 +40,11 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
       body: JSON.stringify({ records }),
     });
     assert.equal((await savePlantao(user, plantaoRecords)).status, 200);
+    const reserved = await fetch(base + '/api/plantao/weeks', {
+      method: 'POST', headers: {cookie:user, 'content-type':'application/json'},
+      body: JSON.stringify({startDate:'2027-03-01',endDate:'2027-03-07'})
+    });
+    assert.equal(reserved.status, 201);
     const bia = await login('bia');
     assert.equal((await savePlantao(bia, {
       [overnightContinuation]: [{ service: 'Atendimento de Bia', os: overnightOs, start: '00:00', end: '01:00' }],
@@ -128,6 +133,23 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         await regularBook.xlsx.readFile(await (await regularDownload).path());
         const regularRow = regularBook.worksheets[0].getSheetValues().find(row => row?.[1] === 'Chamado A');
         assert.deepEqual([regularRow[5], regularRow[6]], ['09:00', '10:30']);
+        await page.click('#export');
+        await page.selectOption('#exportType', 'plantao');
+        await page.locator('input[name=exportFormat][value=official]').check();
+        assert.equal(await page.locator('#exportUser option[value=__all__]').textContent(), 'Todos os técnicos');
+        await page.selectOption('#exportUser', '__all__');
+        await page.selectOption('#exportMode', 'month');
+        await page.locator('#exportSingle').fill('2027-03');
+        const officialDownload = page.waitForEvent('download');
+        await page.click('#confirmExport');
+        const officialBook = new (require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs')).Workbook();
+        await officialBook.xlsx.readFile(await (await officialDownload).path());
+        const official = officialBook.getWorksheet('Sobreaviso');
+        assert.match(official.getCell('C2').value, /01\/03 A 07\/03 - ana/);
+        assert.equal(official.getSheetValues().filter(row => row?.[4] === 'SEM ATENDIMENTOS').length, 7);
+        const officialTotal = official.getSheetValues().find(row => row?.[10] === 'TOTAL')[11];
+        assert.match(officialTotal.formula, /^SUM\(K\d+:K\d+\)$/);
+        assert.equal(new Date(officialTotal.result).toISOString(), '1899-12-30T00:00:00.000Z');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.close();
       }

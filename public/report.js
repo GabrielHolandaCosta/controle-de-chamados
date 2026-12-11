@@ -84,8 +84,28 @@ async function excel(exportEntries, exportFilters, format){
 for(const id of ['user','reportType','mode','single','from','to']){const control=$(id);control.addEventListener('change',scheduleReport);if(control.tagName==='INPUT')control.addEventListener('input',scheduleReport)}$('export').onclick=openExport;loadUsers();
 function openExport(){
   $('exportMessage').textContent='';$('exportUser').replaceChildren(new Option('Selecione um usuário',''));for(const user of users)$('exportUser').add(new Option(user.username,user.id));$('exportUser').value=$('user').value;$('exportType').value=$('reportType').value;$('exportMode').value='month';updateExportMode();const currentDate=new Date();$('exportSingle').value=`${currentDate.getFullYear()}-${pad(currentDate.getMonth()+1)}`;$('exportDialog').showModal();
+  updateExportUsers();
 }
+function updateExportUsers() {
+  const select = $('exportUser');
+  const all = select.querySelector('option[value="__all__"]');
+  const official = document.querySelector('input[name="exportFormat"]:checked')?.value === 'official';
+  if (official && !all) select.add(new Option('Todos os técnicos', '__all__'), 1);
+  if (!official && all) {
+    const wasSelected = select.value === '__all__';
+    all.remove();
+    if (wasSelected) select.value = '';
+  }
+}
+document.querySelectorAll('input[name="exportFormat"]').forEach(option => option.addEventListener('change', updateExportUsers));
 function updateExportMode(){const mode=$('exportMode').value;$('exportSingleLabel').hidden=!['day','month','year'].includes(mode);$('exportRange').hidden=mode!=='range';$('exportSingleText').textContent=mode==='day'?'Data':mode==='year'?'Ano':'Mês';$('exportSingle').type=mode==='day'?'date':mode==='year'?'number':'month';$('exportSingle').value=mode==='day'?`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`:mode==='year'?String(now.getFullYear()):`${now.getFullYear()}-${pad(now.getMonth()+1)}`;if(mode==='year'){$('exportSingle').min='1900';$('exportSingle').max='9999'}else{$('exportSingle').removeAttribute('min');$('exportSingle').removeAttribute('max')}}
 $('exportMode').onchange=updateExportMode;
-$('exportForm').onsubmit=async event=>{event.preventDefault();try{const user=$('exportUser').value,mode=$('exportMode').value,value=$('exportSingle').value;let from='',to='';if(!user)throw Error('Selecione um usuário.');if(mode==='current'){if(!activeFilters)throw Error('Escolha outro período ou selecione um usuário na tela.');({from,to}=activeFilters)}else if(mode==='day'){from=to=value}else if(mode==='month'&&/^\d{4}-\d{2}$/.test(value)){const[y,m]=value.split('-').map(Number);from=`${value}-01`;to=`${value}-${pad(new Date(y,m,0).getDate())}`}else if(mode==='year'&&/^\d{4}$/.test(value)){from=`${value}-01-01`;to=`${value}-12-31`}else if(mode==='range'){from=$('exportFrom').value;to=$('exportTo').value}if(mode!=='all'&&mode!=='current'&&(!from||!to)||from>to)throw Error('Informe um período válido.');$('confirmExport').disabled=true;$('exportMessage').textContent='Buscando chamados…';const selected={user,from,to,type:$('exportType').value},response=await fetch(`/api/admin/report?${new URLSearchParams(selected)}`,{cache:'no-store'});if(response.status===401){location.href='/loginadm';return}if(response.status===403){location.href='/';return}const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível carregar os chamados.');await excel(data.entries,selected,document.querySelector('input[name="exportFormat"]:checked').value)}catch(error){$('exportMessage').textContent=error.message}finally{$('confirmExport').disabled=false}};
+$('exportForm').onsubmit=async event=>{event.preventDefault();try{const user=$('exportUser').value,mode=$('exportMode').value,value=$('exportSingle').value;let from='',to='';if(!user)throw Error('Selecione um usuário.');if(mode==='current'){if(!activeFilters)throw Error('Escolha outro período ou selecione um usuário na tela.');({from,to}=activeFilters)}else if(mode==='day'){from=to=value}else if(mode==='month'&&/^\d{4}-\d{2}$/.test(value)){const[y,m]=value.split('-').map(Number);from=`${value}-01`;to=`${value}-${pad(new Date(y,m,0).getDate())}`}else if(mode==='year'&&/^\d{4}$/.test(value)){from=`${value}-01-01`;to=`${value}-12-31`}else if(mode==='range'){from=$('exportFrom').value;to=$('exportTo').value}if(mode!=='all'&&mode!=='current'&&(!from||!to)||from>to)throw Error('Informe um período válido.');$('confirmExport').disabled=true;$('exportMessage').textContent='Buscando chamados…';const format=document.querySelector('input[name="exportFormat"]:checked').value;
+if(format==='official'){
+  if($('exportType').value!=='plantao')throw Error('Selecione Plantão para exportar a planilha oficial.');
+  await exportOfficialPlantao({user:user==='__all__'?'':user,from,to});
+  $('exportDialog').close();$('message').textContent='Planilha oficial exportada.';return;
+}
+if(user==='__all__')throw Error('Escolha um usuário ou use a planilha oficial para todos.');
+const selected={user,from,to,type:$('exportType').value},response=await fetch(`/api/admin/report?${new URLSearchParams(selected)}`,{cache:'no-store'});if(response.status===401){location.href='/loginadm';return}if(response.status===403){location.href='/';return}const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível carregar os chamados.');await excel(data.entries,selected,document.querySelector('input[name="exportFormat"]:checked').value)}catch(error){$('exportMessage').textContent=error.message}finally{$('confirmExport').disabled=false}};
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));

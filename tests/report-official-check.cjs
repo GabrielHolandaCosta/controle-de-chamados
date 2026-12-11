@@ -1,0 +1,44 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ExcelJS = require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs');
+
+test('planilha oficial preserva períodos completos e soma atendimentos', async () => {
+  const weeks = [{startDate:'2026-11-28',endDate:'2026-12-04',userId:2,username:'ana'},
+    {startDate:'2026-12-05',endDate:'2026-12-11',userId:3,username:'bia'}];
+  const calls = [{date:'2026-11-30',userId:2,service:'VPN',start:'23:00',end:'01:00',os:'2026110987'},
+    {date:'2026-12-06',userId:3,service:'Impressora',start:'09:00',end:'10:00',os:'2026110988'}];
+  let workbook, downloaded=false;
+  class Workbook extends ExcelJS.Workbook { constructor(){super();workbook=this;} }
+  const queries=[];
+  const context={
+    URLSearchParams, Blob, setTimeout:fn=>fn(),
+    URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}},
+    document:{createElement:()=>({click(){downloaded=true;}})},
+    window:{ExcelJS:{Workbook}},ExcelJS:{Workbook},
+    duration:row=>{const [a,b]=row.start.split(':').map(Number),[c,d]=row.end.split(':').map(Number);return (c*60+d-a*60-b+1440)%1440;},
+    fetch:async url=>{queries.push(url);return {ok:true,json:async()=>url.startsWith('/api/plantao/weeks')?{weeks}:{entries:calls}};}
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('public/report-official.js','utf8'),context);
+  await context.exportOfficialPlantao({from:'2026-12-01',to:'2026-12-31',user:''});
+  assert(downloaded);
+  assert.match(queries[1],/from=2026-11-28/);
+  assert.match(queries[1],/to=2026-12-31/);
+  const sheet=workbook.getWorksheet('Sobreaviso');
+  assert.match(sheet.getCell('C2').value,/28\/11 A 04\/12 - ana/);
+  const rows=sheet.getSheetValues().filter(Boolean);
+  const vpn=rows.find(row=>row[4]==='VPN');
+  assert.equal(vpn[8],23/24);
+  assert.equal(vpn[9],1/24);
+  assert.equal(vpn[11].result,2/24);
+  assert.match(vpn[11].formula,/^MOD\(I\d+-H\d+,1\)$/);
+  assert(rows.some(row=>row[4]==='SEM ATENDIMENTOS'));
+  const totals=rows.filter(row=>row[10]==='TOTAL');
+  assert.deepEqual(totals.map(row=>row[11].result),[2/24,1/24]);
+  assert(rows.some(row=>row[4]==='Impressora'));
+  calls.push({date:'2026-12-12',userId:2,service:'Sem escala',start:'12:00',end:'13:00'});
+  await assert.rejects(context.exportOfficialPlantao({from:'2026-12-01',to:'2026-12-31',user:''}),/sem período/);
+});
