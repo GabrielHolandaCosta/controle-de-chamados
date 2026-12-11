@@ -29,6 +29,11 @@ test('planilha oficial preserva períodos completos e soma atendimentos', async 
   assert.match(queries[1],/to=2026-12-31/);
   const sheet=workbook.getWorksheet('Sobreaviso');
   assert.match(sheet.getCell('C2').value,/28\/11 A 04\/12 - ana/);
+  assert.equal(sheet.getColumn(4).width,79.14);
+  assert.equal(sheet.getCell('C2').font.size,30);
+  assert.notEqual(sheet.getCell('C2').font.bold,true);
+  assert.equal(sheet.getCell('G5').alignment.wrapText,true);
+  assert.equal(sheet.getRow(5).height,31);
   const rows=sheet.getSheetValues().filter(Boolean);
   const vpn=rows.find(row=>row[4]==='VPN');
   assert.equal(vpn[8],23/24);
@@ -45,7 +50,7 @@ test('planilha oficial preserva períodos completos e soma atendimentos', async 
 
 test('período histórico de byrons é incluído sem alterar a escala', async () => {
   const weeks = [{startDate:'2026-12-04',endDate:'2026-12-11',userId:3,username:'outro'}];
-  const calls = [{date:'2026-12-10',userId:2,username:'byrons',displayName:'Byron Medeiros',service:'VPN',start:'22:27',end:'02:16'}];
+  const calls = [{date:'2026-12-10',userId:2,username:'byrons',displayName:'Byron Medeiros',service:'VPN',start:'22:27',end:'02:16',_continuationGapMinutes:1}];
   let workbook;
   class Workbook extends ExcelJS.Workbook { constructor() { super(); workbook=this; } }
   const queries=[];
@@ -53,7 +58,7 @@ test('período histórico de byrons é incluído sem alterar a escala', async ()
     URLSearchParams, Blob, setTimeout:fn=>fn(),
     URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}},
     document:{createElement:()=>({click(){}})}, window:{ExcelJS:{Workbook}},ExcelJS:{Workbook},
-    duration:()=>229,
+    duration:()=>228,
     fetch:async url=>{queries.push(url);return {ok:true,json:async()=>url.startsWith('/api/plantao/weeks')?{weeks}:{entries:calls}};}
   };
   vm.createContext(context);
@@ -62,6 +67,9 @@ test('período histórico de byrons é incluído sem alterar a escala', async ()
   assert.match(queries[0],/from=2026-12-04/);
   assert.match(queries[1],/to=2026-12-11/);
   assert.match(workbook.getWorksheet('Sobreaviso').getCell('C2').value,/04\/12 A 11\/12 - Byron Medeiros/);
+  const merged = workbook.getWorksheet('Sobreaviso').getSheetValues().find(row => row?.[4] === 'VPN');
+  assert.equal(merged[11].result, 228 / 1440);
+  assert.match(merged[11].formula, /-1\/1440$/);
   assert.equal(weeks.length,1);
   await context.exportOfficialPlantao({from:'2026-12-01',to:'2026-12-31',user:''});
   assert.equal(workbook.getWorksheet('Sobreaviso').getSheetValues().filter(row=>row && row[10] === 'TOTAL').length,2);

@@ -94,7 +94,7 @@ const request=async(route,cookie,method='GET',body)=>{const r=await fetch(origin
  overnightSheet.eachRow(row => {
    if (row.getCell(7).value === firstPart.os) mergedRows.push(row.values.slice(5, 9));
  });
- assert.deepEqual(mergedRows, [['31/01/2027 23:25','01/02/2027 02:15',firstPart.os,'02:50']]);
+ assert.deepEqual(mergedRows, [['31/01/2027 23:25','01/02/2027 02:15',firstPart.os,'02:49']]);
  assert.match(overnightSheet.getCell('A1').value, /31 DE JANEIRO DE 2027/);
  await overnightExport.locator('#plantaoMonth').fill('2027-02');
  await overnightExport.getByRole('button',{name:'Baixar Excel'}).click();

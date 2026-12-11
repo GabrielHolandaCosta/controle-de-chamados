@@ -86,7 +86,7 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         await page.locator('#single').fill(overnightStart);
         await page.getByText('Dia 30/11/2026', { exact: true }).waitFor();
         assert.equal(await page.locator('#count').textContent(), '1');
-        assert.equal(await page.locator('#time').textContent(), '3h 49min');
+        assert.equal(await page.locator('#time').textContent(), '3h 48min');
         assert.equal(await page.locator('#rows tr:not(.date-divider)').count(), 1);
         assert.match(await page.locator('#rows').innerText(), /VPN na virada[\s\S]*22:27[\s\S]*02:16/);
         const overnightCells = page.locator('#rows tr:not(.date-divider) td');

@@ -51,7 +51,8 @@
         requester: joinText(first.requester, second.requester),
         department: joinText(first.department, second.department),
         opened: first.opened === 'SIM' || second.opened === 'SIM' ? 'SIM' : first.opened || second.opened,
-        end: second.end
+        end: second.end,
+        _continuationGapMinutes: first.end === '23:59' && second.start === '00:00' ? 1 : 0
       });
       continuations.add(second);
     }

@@ -28,7 +28,7 @@
   function minutes(entry) {
     if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(entry.start || '') || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(entry.end || '')) return null;
     const [a,b] = entry.start.split(':').map(Number), [c,d] = entry.end.split(':').map(Number);
-    return (c * 60 + d - a * 60 - b + 1440) % 1440;
+    return (c * 60 + d - a * 60 - b + 1440) % 1440 - (entry._continuationGapMinutes === 1 ? 1 : 0);
   }
   const totalText = value => `${Math.floor(value / 60)}:${String(value % 60).padStart(2,'0')}:00`;
   function render() {

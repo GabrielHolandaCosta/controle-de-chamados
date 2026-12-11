@@ -48,7 +48,7 @@ async function exportOfficialPlantao(filters) {
   const book = new ExcelJS.Workbook();
   const sheet = book.addWorksheet('Sobreaviso');
   sheet.pageSetup = {paperSize:9, orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0};
-  sheet.columns = [{width:3},{width:3},{width:22.43},{width:48},{width:19.57},{width:19.57},{width:18.29},{width:12},{width:12},{width:16.71},{width:17.29}];
+  sheet.columns = [{width:9.14},{width:9.14},{width:22.43},{width:79.14},{width:28},{width:22.86},{width:18.29},{width:6.71},{width:6.14},{width:14.71},{width:10.14}];
   const border = {style:'thin', color:{argb:'FF000000'}};
   const cellStyle = (cell, shaded) => {
     cell.font = {name:'Calibri',size:11,color:{argb:'FF000000'}};
@@ -68,7 +68,7 @@ async function exportOfficialPlantao(filters) {
     sheet.mergeCells(title,3,title+2,11);
     const titleCell = sheet.getCell(title,3);
     titleCell.value = `PLANTÃO MEDRADIUS - PERÍODO: ${shortDate(week.startDate)} A ${shortDate(week.endDate)} - ${week.displayName || week.username}`;
-    titleCell.font = {name:'Calibri',size:30,bold:true};
+    titleCell.font = {name:'Calibri',size:30};
     titleCell.alignment = {horizontal:'center',vertical:'middle',wrapText:true};
     const header = title + 3;
     const labels = ['DIA DA SEMANA','ATENDIMENTO REALIZADOS','SOLICITANTE','SETOR SOLICITANTE','CHAMADO ABERTO','INÍCIO','FINAL','OS','TOTAL'];
@@ -95,13 +95,19 @@ async function exportOfficialPlantao(filters) {
           sheet.getCell(rowNumber,8).numFmt='h:mm';sheet.getCell(rowNumber,9).numFmt='h:mm';
           if (start!==null && end!==null) {
             const minutes=duration(entry);subtotal+=minutes;
-            sheet.getCell(rowNumber,11).value={formula:`MOD(I${rowNumber}-H${rowNumber},1)`,result:minutes/1440};
+            sheet.getCell(rowNumber,11).value={formula:`MOD(I${rowNumber}-H${rowNumber},1)${entry._continuationGapMinutes === 1 ? "-1/1440" : ""}`,result:minutes/1440};
             sheet.getCell(rowNumber,11).numFmt='[h]:mm:ss';
           }
-          sheet.getRow(rowNumber).height=Math.min(100,Math.max(28,Math.ceil(String(entry.service||'').length/42)*15));
+          const lineCount = Math.max(
+            1,
+            Math.ceil(String(entry.service || '').length / 75),
+            Math.ceil(String(entry.requester || '').length / 25),
+            Math.ceil(String(entry.department || '').length / 20)
+          );
+          sheet.getRow(rowNumber).height = Math.min(150, lineCount * 15);
         } else {
           sheet.getCell(rowNumber,4).value='SEM ATENDIMENTOS';
-          sheet.getRow(rowNumber).height=25;
+          sheet.getRow(rowNumber).height=15;
         }
         rowNumber++;
       }
@@ -112,7 +118,7 @@ async function exportOfficialPlantao(filters) {
     cellStyle(totalLabel,false);cellStyle(total,false);
     totalLabel.value='TOTAL';total.value={formula:`SUM(K${firstData}:K${rowNumber-1})`,result:subtotal/1440};total.numFmt='[h]:mm:ss';
     for (const cell of [totalLabel,total]) {cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};cell.font={name:'Calibri',size:11,bold:true};}
-    sheet.getRow(rowNumber).height=25;line=rowNumber+3;
+    sheet.getRow(rowNumber).height=15;line=rowNumber+3;
   }
   book.calcProperties.fullCalcOnLoad = true;
   const bytes=await book.xlsx.writeBuffer();
