@@ -1,5 +1,5 @@
 (() => {
-  if (document.documentElement.dataset.area !== 'plantao') return;
+  const isPlantao = document.documentElement.dataset.area === 'plantao';
 
   const actions = document.querySelector('.plantao-actions');
   if (!actions) return;
@@ -34,6 +34,7 @@
   function render() {
     sheet.replaceChildren();
     const shown = select.value === 'all' ? periods : periods.filter(item => String(item.id) === select.value);
+    if (!isPlantao) { window.officialCalls.preview(sheet,shown); return; }
     for (const week of shown) renderWeek(week);
   }
   function renderWeek(week) {
@@ -80,12 +81,18 @@
   select.onchange = render;
   async function refresh() {
     const selected = select.value || 'all';
-    const data = await getJson('/api/plantao/preview');
-    periods = [...(data.weeks || [])].sort((a,b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate) || String(a.displayName || a.username).localeCompare(String(b.displayName || b.username),'pt-BR'));
+    if (isPlantao) {
+      const data = await getJson('/api/plantao/preview');
+      periods = [...(data.weeks || [])].sort((a,b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate) || String(a.displayName || a.username).localeCompare(String(b.displayName || b.username),'pt-BR'));
+    } else {
+      const [data,session] = await Promise.all([getJson('/api/calls'),getJson('/api/session')]);
+      const entries=Object.entries(data.records || {}).flatMap(([date,rows]) => Array.isArray(rows) ? rows.map(row=>({...row,date,userId:session.user.id,displayName:session.user.displayName||session.user.username})) : []);
+      periods=window.officialCalls.groupCalls(entries);
+    }
     select.replaceChildren(new Option('Todos os períodos', 'all'));
-    for (const week of periods) select.add(new Option(`${shortDate(week.startDate)} até ${shortDate(week.endDate)} / ${week.startDate.slice(0,4)} · ${week.displayName || week.username}`,week.id));
+    for (const week of periods) select.add(new Option(isPlantao ? `${shortDate(week.startDate)} até ${shortDate(week.endDate)} / ${week.startDate.slice(0,4)} · ${week.displayName || week.username}` : new Date(week.month+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}),week.id));
     if ([...select.options].some(option => option.value === selected)) select.value = selected;
-    if (!periods.length) { status.textContent='Nenhum período registrado na escala.'; sheet.replaceChildren(); return; }
+    if (!periods.length) { status.textContent=isPlantao?'Nenhum período registrado na escala.':'Nenhum chamado registrado ainda.'; sheet.replaceChildren(); return; }
     status.textContent='Prévia dos dados salvos.';
     render();
   }

@@ -44,9 +44,15 @@
         status.textContent = isPlantao ? 'Não há atendimentos de plantão nesse período.' : 'Não há chamados nesse período.';
         return;
       }
-      await exportExcel(`${isPlantao ? 'plantao' : 'chamados'}-${from || 'todos'}${to && to !== from ? '-a-' + to : ''}.xlsx`, groups);
-      status.textContent = document.getElementById('saveStatus').textContent === 'Excel exportado ✓'
-        ? 'Planilha exportada.' : 'Não foi possível exportar. Tente novamente.';
+      if (isPlantao) {
+        await exportExcel(`plantao-${from || 'todos'}${to && to !== from ? '-a-' + to : ''}.xlsx`, groups);
+        status.textContent = document.getElementById('saveStatus').textContent === 'Excel exportado ✓' ? 'Planilha exportada.' : 'Não foi possível exportar. Tente novamente.';
+      } else {
+        const session=await (await fetch('/api/session',{cache:'no-store'})).json();
+        const entries=groups.flatMap(([date,rows])=>rows.map(row=>({...row,date,userId:session.user.id,displayName:session.user.displayName||session.user.username})));
+        await window.officialCalls.download(entries,`chamados-${from || 'todos'}${to && to !== from ? '-a-' + to : ''}.xlsx`);
+        status.textContent='Planilha exportada.';
+      }
     } catch {
       status.textContent = 'Não foi possível exportar. Tente novamente.';
     } finally {

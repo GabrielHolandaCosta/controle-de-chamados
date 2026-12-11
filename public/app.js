@@ -1,9 +1,9 @@
 const appScript = document.createElement('script');
-appScript.src = '/assets/js/app.js?v=17';
+appScript.src = '/assets/js/app.js?v=18';
 appScript.async = false;
 appScript.onload = () => {
   const dateFilter = document.createElement('script');
-  dateFilter.src = '/date-filter.js?v=4';
+  dateFilter.src = '/date-filter.js?v=5';
   document.head.append(dateFilter);
   const tableControls = document.createElement('script');
   tableControls.src = '/table-controls.js?v=15';

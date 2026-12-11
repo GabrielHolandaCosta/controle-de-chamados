@@ -57,10 +57,14 @@
     exportButton.textContent = 'Preparando Excel…';
     status.textContent = 'Preparando a planilha do período…';
     try {
-      await exportExcel(`chamados-${initial}-a-${final}.xlsx`, groups);
-      status.textContent = document.getElementById('saveStatus').textContent === 'Excel exportado ✓'
-        ? 'Planilha do período exportada ✓'
-        : 'Não foi possível exportar. Verifique sua conexão e tente novamente.';
+      if(document.documentElement.dataset.area==='plantao'){
+        await exportExcel(`plantao-${initial}-a-${final}.xlsx`, groups);
+        status.textContent = document.getElementById('saveStatus').textContent === 'Excel exportado ✓' ? 'Planilha do período exportada ✓' : 'Não foi possível exportar. Verifique sua conexão e tente novamente.';
+      }else{
+        const entries=groups.flatMap(([date,rows])=>rows.map(row=>({...row,date,userId:currentUser.id,displayName:currentUser.displayName||currentUser.username})));
+        await window.officialCalls.download(entries,`chamados-${initial}-a-${final}.xlsx`);
+        status.textContent='Planilha do período exportada ✓';
+      }
     } catch {
       status.textContent = 'Não foi possível exportar. Tente novamente.';
     } finally {

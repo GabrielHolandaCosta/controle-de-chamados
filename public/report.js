@@ -84,7 +84,7 @@ async function excel(exportEntries, exportFilters, format){
 
 for(const id of ['user','reportType','mode','single','from','to']){const control=$(id);control.addEventListener('change',scheduleReport);if(control.tagName==='INPUT')control.addEventListener('input',scheduleReport)}$('export').onclick=openExport;loadUsers();
 function openExport(){
-  $('exportMessage').textContent='';$('exportUser').replaceChildren(new Option('Todos os usuários','__all__'));for(const user of users)$('exportUser').add(new Option(user.displayName || user.username,user.id));$('exportUser').value=$('user').value||'__all__';$('exportType').value=$('reportType').value;$('exportMode').value='month';updateExportMode();const currentDate=new Date();$('exportSingle').value=`${currentDate.getFullYear()}-${pad(currentDate.getMonth()+1)}`;$('exportDialog').showModal();
+  $('exportMessage').textContent='';$('exportUser').replaceChildren(new Option('Todos os usuários','__all__'));for(const user of users)$('exportUser').add(new Option(user.displayName || user.username,user.id));$('exportUser').value=$('user').value||'__all__';$('exportType').value=$('reportType').value;document.querySelector(`input[name="exportFormat"][value="${$('exportType').value==='plantao'?'official':'official-calls'}"]`).checked=true;$('exportMode').value='month';updateExportMode();const currentDate=new Date();$('exportSingle').value=`${currentDate.getFullYear()}-${pad(currentDate.getMonth()+1)}`;$('exportDialog').showModal();
   updateExportFormats();
 }
 function updateExportFormats() {
@@ -96,7 +96,7 @@ function updateExportFormats() {
     option.closest('label').hidden = !available;
   }
   const selected = options.find(option => option.checked && !option.disabled);
-  if (!selected) options.find(option => !option.disabled).checked = true;
+  if (!selected) options.find(option => option.value === (isPlantao ? 'official' : 'official-calls')).checked = true;
   updateExportUsers();
 }
 $('exportType').addEventListener('change', updateExportFormats);
@@ -112,5 +112,5 @@ if(format==='official'){
   await exportOfficialPlantao({user:user==='__all__'?'':user,from,to});
   $('exportDialog').close();$('message').textContent='Planilha oficial exportada.';return;
 }
-const selected={user:user==='__all__'?'':user,from,to,type:$('exportType').value},response=await fetch(`/api/admin/report?${new URLSearchParams(selected)}`,{cache:'no-store'});if(response.status===401){location.href='/loginadm';return}if(response.status===403){location.href='/';return}const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível carregar os chamados.');await excel(data.entries,selected,document.querySelector('input[name="exportFormat"]:checked').value)}catch(error){$('exportMessage').textContent=error.message}finally{$('confirmExport').disabled=false}};
+const selected={user:user==='__all__'?'':user,from,to,type:$('exportType').value},response=await fetch(`/api/admin/report?${new URLSearchParams(selected)}`,{cache:'no-store'});if(response.status===401){location.href='/loginadm';return}if(response.status===403){location.href='/';return}const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível carregar os chamados.');if(format==='official-calls'){await window.officialCalls.download(data.entries,'relatorio-chamados.xlsx');$('exportDialog').close();$('message').textContent='Planilha de chamados exportada.'}else await excel(data.entries,selected,format)}catch(error){$('exportMessage').textContent=error.message}finally{$('confirmExport').disabled=false}};
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
