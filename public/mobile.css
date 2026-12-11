@@ -331,9 +331,14 @@
     box-shadow: none;
   }
 
-  tbody tr.call-row.is-locked,
-  html[data-theme="dark"] tbody tr.call-row.is-locked {
+  tbody tr.call-row.is-locked {
     border-color: #a78443;
+  }
+
+  html[data-theme="dark"] tbody tr.call-row.is-locked {
+    background-color: var(--locked-row-background);
+    border-color: #80613e;
+    box-shadow: inset 3px 0 var(--locked-row-accent);
   }
 
   tbody tr.call-row td,
