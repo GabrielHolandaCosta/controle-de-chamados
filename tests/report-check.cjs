@@ -71,7 +71,7 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
     assert.equal((await report('?type=plantao',user)).status,403);assert.equal((await report('?type=invalido',admin)).status,400);
     const {chromium}=require('C:/Users/gabrielcosta/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
     const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
-    for(const width of [390,820,1000,1366]){const page=await browser.newPage({viewport:{width,height:850}});await page.context().addCookies([{name:'session',value:admin.split('=')[1],url:base}]);await page.goto(base+'/relatorio',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#user').options.length>1);assert.equal(await page.locator('#reportType option[value=calls]').textContent(),'Chamados');if(width>=821){const fields=await Promise.all(['#user','#reportType','#mode','#single'].map(selector=>page.locator(selector).boundingBox()));assert(fields.every(box=>Math.abs(box.y-fields[0].y)<2),`filtros não alinhados em ${width}px`);await page.selectOption('#mode','range');const range=await Promise.all(['#user','#reportType','#mode','#from','#to'].map(selector=>page.locator(selector).boundingBox()));assert(range.every(box=>Math.abs(box.y-range[0].y)<2),`intervalo não alinhado em ${width}px`)}assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.close()}
+    for(const width of [390,820,1000,1366]){const page=await browser.newPage({viewport:{width,height:850}});await page.context().addCookies([{name:'session',value:admin.split('=')[1],url:base}]);await page.goto(base+'/relatorio',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#user').options.length>1);assert.equal(await page.locator('#reportType option[value=calls]').textContent(),'Chamados');if(width>=821){const fields=await Promise.all(['#userPickerButton','#reportType','#mode','#single'].map(selector=>page.locator(selector).boundingBox()));assert(fields.every(box=>Math.abs(box.y-fields[0].y)<2),`filtros não alinhados em ${width}px`);await page.selectOption('#mode','range');const range=await Promise.all(['#userPickerButton','#reportType','#mode','#from','#to'].map(selector=>page.locator(selector).boundingBox()));assert(range.every(box=>Math.abs(box.y-range[0].y)<2),`intervalo não alinhado em ${width}px`)}assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.close()}
     try {
       for (const width of [390, 1366]) {
         const page = await browser.newPage({ viewport: { width, height: 850 } });
@@ -80,7 +80,40 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         await page.context().addCookies([{ name: 'session', value: admin.split('=')[1], url: base }]);
         await page.goto(base + '/relatorio', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => document.querySelector('#user').options.length > 1);
-        await page.selectOption('#user', '2');
+        await page.locator('#userPickerButton').click();
+        await page.locator('#userSearch').fill('bia');
+        assert.equal(await page.locator('.user-picker-option').count(),1);
+        await page.getByRole('button',{name:'bia',exact:true}).click();
+        assert.equal(await page.locator('#userPickerValue').textContent(),'bia');
+        await page.locator('#userPickerButton').click();
+        await page.locator('#userSearch').fill('nao existe');
+        assert(await page.locator('#userPickerEmpty').isVisible());
+        await page.locator('#userSearch').fill('');
+        await page.getByRole('button',{name:'Todos os usuários',exact:true}).click();
+        await page.selectOption('#mode','month');
+        await page.locator('#single').fill('2026-11');
+        await page.waitForFunction(()=>document.querySelector('#count').textContent==='2');
+        assert.match(await page.locator('#rows').innerText(),/ana/);
+        assert.match(await page.locator('#rows').innerText(),/bia/);
+        assert.match(await page.locator('#resultsTitle').innerText(),/todos os usuários/);
+        await page.click('#export');
+        assert.equal(await page.locator('#exportUser').inputValue(),'__all__');
+        await page.selectOption('#exportMode','month');
+        await page.locator('#exportSingle').fill('2026-11');
+        await page.locator('input[name=exportFormat][value=detailed]').check();
+        const allDownload=page.waitForEvent('download');
+        await page.click('#confirmExport');
+        const allBook=new (require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs')).Workbook();
+        await allBook.xlsx.readFile(await (await allDownload).path());
+        const allRows=JSON.stringify(allBook.worksheets[0].getSheetValues());
+        assert.match(allRows,/ana — Chamado A/);
+        assert.match(allRows,/bia — Chamado C/);
+        const summaryRows=JSON.stringify(allBook.getWorksheet('Resumo').getSheetValues());
+        assert.match(summaryRows,/Todos os usuários/);
+        assert.match(summaryRows,/ana/);assert.match(summaryRows,/bia/);
+        await page.locator('#userPickerButton').click();
+        await page.locator('#userSearch').fill('ana');
+        await page.getByRole('button',{name:'ana',exact:true}).click();
         await page.selectOption('#reportType', 'plantao');
         await page.selectOption('#mode', 'day');
         await page.locator('#single').fill(overnightStart);
@@ -100,7 +133,7 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         assert.equal(await page.locator('input[name=exportFormat][value=official]').isChecked(), true);
         assert.equal(await page.locator('input[name=exportFormat][value=summary]').isVisible(), false);
         assert.equal(await page.locator('input[name=exportFormat][value=detailed]').isVisible(), false);
-        assert.equal(await page.locator('#exportUser option[value=__all__]').textContent(), 'Todos os técnicos');
+        assert.equal(await page.locator('#exportUser option[value=__all__]').textContent(), 'Todos os usuários');
         await page.locator('#exportDialog [data-close="exportDialog"]').first().click();
         await page.selectOption('#reportType', 'calls');
         await page.locator('#single').fill('2026-11-24');
@@ -124,7 +157,7 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         await page.click('#export');
         await page.selectOption('#exportType', 'plantao');
         await page.locator('input[name=exportFormat][value=official]').check();
-        assert.equal(await page.locator('#exportUser option[value=__all__]').textContent(), 'Todos os técnicos');
+        assert.equal(await page.locator('#exportUser option[value=__all__]').textContent(), 'Todos os usuários');
         await page.selectOption('#exportUser', '__all__');
         await page.selectOption('#exportMode', 'month');
         await page.locator('#exportSingle').fill('2027-03');

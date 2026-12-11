@@ -6,7 +6,7 @@
   panel.innerHTML='<div class="guide-top"><span>GUIA DOS RELATÓRIOS</span><button type="button" class="guide-close" aria-label="Fechar ajuda">×</button></div><p class="guide-progress" aria-live="polite"></p><h2 class="guide-title"></h2><p class="guide-description"></p><p class="guide-note"></p><div class="guide-actions"><button type="button" class="guide-prev">‹ <span>Voltar</span></button><button type="button" class="guide-next"><span>Próximo</span> <b aria-hidden="true">›</b></button></div>';
   document.body.append(panel);
   const q=selector=>panel.querySelector(selector),steps=[
-    {title:'Escolha a pessoa',text:'Selecione o usuário cujos chamados deseja consultar.',target:'#user'},
+    {title:'Escolha a pessoa',text:'Pesquise pelo nome ou selecione Todos os usuários para consultar a equipe.',target:'#userPickerButton'},
     {title:'Escolha o tipo',text:'Selecione Chamados ou Plantão para consultar e exportar cada tipo separadamente.',target:'#reportType'},
     {title:'Defina o período',text:'Escolha um dia, mês, ano, intervalo ou todas as datas. Preencha a data quando necessário.',target:'#mode'},
     {title:'Consulta automática',text:'Ao escolher o usuário e um período completo, o relatório é atualizado automaticamente.',target:'.filters'},
