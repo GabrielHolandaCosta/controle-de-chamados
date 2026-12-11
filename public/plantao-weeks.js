@@ -17,10 +17,12 @@
   warning.querySelector('.week-close').onclick = () => warning.close();
   warning.querySelector('.week-warning-cancel').onclick = () => warning.close();
   warning.querySelector('.week-warning-open').onclick = () => { warning.close(); button.click(); };
-  window.showPlantaoScheduleWarning = occupied => {
+  window.showPlantaoScheduleWarning = (date, occupied) => {
+    const formatted = String(date).split('-').reverse().join('/');
+    const owner = occupied?.displayName || occupied?.username || 'outra pessoa';
     warning.querySelector('.week-warning-message').textContent = occupied
-      ? 'Esta data já pertence à escala de outra pessoa. Escolha uma data do seu período ou consulte a escala.'
-      : 'Para adicionar um atendimento, reserve primeiro um período que inclua a data selecionada.';
+      ? `A data selecionada (${formatted}) pertence à escala de ${owner}. Escolha uma data do seu período no campo acima ou consulte sua escala.`
+      : `A data selecionada (${formatted}) não está na sua escala. Escolha uma data do seu período no campo acima ou reserve um período.`;
     if (!warning.open) warning.showModal();
   };
 

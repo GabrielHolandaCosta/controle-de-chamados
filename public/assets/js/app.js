@@ -37,7 +37,7 @@ if (document.documentElement.dataset.area === 'plantao') {
   try {
     const { weeks } = await api(`/api/plantao/weeks?from=${date}&to=${date}`);
     if (!weeks.some(week => String(week.userId) === String(currentUser.id))) {
-      window.showPlantaoScheduleWarning(weeks.length > 0);
+      window.showPlantaoScheduleWarning(date, weeks[0] || null);
       return;
     }
   } catch (error) { $('saveStatus').textContent = error.message || 'Não foi possível consultar sua escala.'; return; }

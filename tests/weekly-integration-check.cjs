@@ -49,7 +49,7 @@ test('a escala funciona pela tela de plantão com servidor real', async () => {
         await page.locator('#newDate').fill('2026-12-04');
         await page.getByRole('button',{name:'+ Adicionar atendimento'}).click();
         await page.getByRole('dialog',{name:'Confira sua escala'}).waitFor();
-        assert.match(await page.locator('.week-warning-message').innerText(), /outra pessoa/);
+        assert.match(await page.locator('.week-warning-message').innerText(), /04\/12\/2026.*ana/);
         await page.getByRole('button',{name:'Fechar aviso'}).click();
       }
       await page.locator('#newDate').fill(start);

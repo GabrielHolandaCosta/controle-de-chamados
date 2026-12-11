@@ -81,7 +81,7 @@
   async function refresh() {
     const selected = select.value || 'all';
     const data = await getJson('/api/plantao/preview');
-    periods = data.weeks || [];
+    periods = [...(data.weeks || [])].sort((a,b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate) || String(a.displayName || a.username).localeCompare(String(b.displayName || b.username),'pt-BR'));
     select.replaceChildren(new Option('Todos os períodos', 'all'));
     for (const week of periods) select.add(new Option(`${shortDate(week.startDate)} até ${shortDate(week.endDate)} / ${week.startDate.slice(0,4)} · ${week.displayName || week.username}`,week.id));
     if ([...select.options].some(option => option.value === selected)) select.value = selected;
