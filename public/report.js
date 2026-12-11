@@ -84,8 +84,21 @@ async function excel(exportEntries, exportFilters, format){
 for(const id of ['user','reportType','mode','single','from','to']){const control=$(id);control.addEventListener('change',scheduleReport);if(control.tagName==='INPUT')control.addEventListener('input',scheduleReport)}$('export').onclick=openExport;loadUsers();
 function openExport(){
   $('exportMessage').textContent='';$('exportUser').replaceChildren(new Option('Selecione um usuário',''));for(const user of users)$('exportUser').add(new Option(user.username,user.id));$('exportUser').value=$('user').value;$('exportType').value=$('reportType').value;$('exportMode').value='month';updateExportMode();const currentDate=new Date();$('exportSingle').value=`${currentDate.getFullYear()}-${pad(currentDate.getMonth()+1)}`;$('exportDialog').showModal();
+  updateExportFormats();
+}
+function updateExportFormats() {
+  const isPlantao = $('exportType').value === 'plantao';
+  const options = [...document.querySelectorAll('input[name="exportFormat"]')];
+  for (const option of options) {
+    const available = isPlantao ? option.value === 'official' : option.value !== 'official';
+    option.disabled = !available;
+    option.closest('label').hidden = !available;
+  }
+  const selected = options.find(option => option.checked && !option.disabled);
+  if (!selected) options.find(option => !option.disabled).checked = true;
   updateExportUsers();
 }
+$('exportType').addEventListener('change', updateExportFormats);
 function updateExportUsers() {
   const select = $('exportUser');
   const all = select.querySelector('option[value="__all__"]');

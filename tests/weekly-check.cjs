@@ -8,6 +8,39 @@ const path = require('node:path');
 const {spawn} = require('node:child_process');
 const {DatabaseSync} = require('node:sqlite');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+test('migração do período histórico é idempotente e preserva reservas e atendimentos', () => {
+  const source = fs.readFileSync('server.js', 'utf8');
+  const code = source.slice(source.indexOf('function migrateByronPlantao('), source.indexOf('\nconst port ='));
+  const migrate = vm.runInNewContext(`${code}; migrateByronPlantao`);
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY,username TEXT,role TEXT);
+      CREATE TABLE plantao_weeks(id INTEGER PRIMARY KEY,start_date TEXT,end_date TEXT,user_id INTEGER,username TEXT,created_at TEXT);
+      CREATE TABLE plantao_calls(user_id INTEGER,content TEXT);`);
+    assert.equal(migrate(db), 'missing-user');
+    db.prepare('INSERT INTO users VALUES(?,?,?)').run(2,'byrons','user');
+    db.prepare('INSERT INTO plantao_calls VALUES(?,?)').run(2,'{"2026-12-04":[{"service":"Teste"}]}');
+    db.prepare('INSERT INTO plantao_weeks VALUES(?,?,?,?,?,?)').run(1,'2026-12-10','2026-12-14',3,'outra pessoa','x');
+    assert.equal(migrate(db), 'conflict');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plantao_weeks').get().n, 1);
+    db.exec('DELETE FROM plantao_weeks');
+    assert.equal(migrate(db), 'created');
+    assert.deepEqual({...db.prepare('SELECT start_date,end_date,user_id FROM plantao_weeks').get()}, {start_date:'2026-12-04',end_date:'2026-12-11',user_id:2});
+    assert.equal(migrate(db), 'already-applied');
+    db.exec('DELETE FROM plantao_weeks');
+    assert.equal(migrate(db), 'already-applied');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plantao_weeks').get().n, 0);
+    assert.equal(db.prepare('SELECT content FROM plantao_calls').get().content,'{"2026-12-04":[{"service":"Teste"}]}');
+    db.exec('DELETE FROM app_migrations');
+    db.prepare('INSERT INTO plantao_weeks VALUES(?,?,?,?,?,?)').run(2,'2026-12-04','2026-12-11',2,'byrons','x');
+    assert.equal(migrate(db), 'existing');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plantao_weeks').get().n, 1);
+    assert.equal(migrate(db), 'already-applied');
+  } finally { db.close(); }
+});
 
 test('escala respeita datas inclusivas, permissões e concorrência', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'plantao-weeks-'));

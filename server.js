@@ -4,6 +4,41 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const mergePlantaoContinuations = require('./public/plantao-continuations.js');
+function migrateByronPlantao(db) {
+  const key = 'plantao_byrons_2026_12_04_11';
+  const startDate = '2026-12-04';
+  const endDate = '2026-12-11';
+  db.exec('CREATE TABLE IF NOT EXISTS app_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (db.prepare('SELECT name FROM app_migrations WHERE name=?').get(key)) {
+      db.exec('COMMIT');
+      return 'already-applied';
+    }
+    const user = db.prepare("SELECT id, username FROM users WHERE username=? AND role<>'admin'").get('byrons');
+    if (!user) {
+      db.exec('COMMIT');
+      return 'missing-user';
+    }
+    const overlap = db.prepare('SELECT user_id, start_date, end_date FROM plantao_weeks WHERE start_date<=? AND end_date>=?').all(endDate, startDate);
+    if (overlap.length && !(overlap.length === 1 && overlap[0].user_id === user.id && overlap[0].start_date === startDate && overlap[0].end_date === endDate)) {
+      db.exec('COMMIT');
+      return 'conflict';
+    }
+    const now = new Date().toISOString();
+    if (!overlap.length) {
+      db.prepare('INSERT INTO plantao_weeks(start_date,end_date,user_id,username,created_at) VALUES(?,?,?,?,?)')
+        .run(startDate, endDate, user.id, user.username, now);
+    }
+    db.prepare('INSERT INTO app_migrations(name,applied_at) VALUES(?,?)').run(key, now);
+    db.exec('COMMIT');
+    return overlap.length ? 'existing' : 'created';
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 
 const port = process.env.PORT || 3000;
 const projectRoot = __dirname;
@@ -35,6 +70,10 @@ db.exec(`CREATE TABLE IF NOT EXISTS plantao_weeks (
 CREATE INDEX IF NOT EXISTS plantao_weeks_dates ON plantao_weeks(start_date, end_date);
 CREATE TRIGGER IF NOT EXISTS preserve_plantao_weeks_on_user_delete
   BEFORE DELETE ON users BEGIN UPDATE plantao_weeks SET user_id=NULL WHERE user_id=OLD.id; END;`);
+const historicalPlantaoResult = migrateByronPlantao(db);
+if (historicalPlantaoResult === 'conflict') {
+  console.warn('Período histórico de plantão não registrado: há uma reserva sobreposta.');
+}
 const { promisify } = require('node:util');
 const scrypt = promisify(crypto.scrypt);
 const legacyHash = value => crypto.createHash('sha256').update(value).digest('hex');
