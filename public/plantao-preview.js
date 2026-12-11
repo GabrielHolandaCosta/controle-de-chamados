@@ -17,7 +17,7 @@
   const select = dialog.querySelector('select');
   const status = dialog.querySelector('.preview-status');
   const sheet = dialog.querySelector('.preview-sheet');
-  let periods = [], entries = [], activeUser = null;
+  let periods = [];
 
   async function getJson(url) {
     const response = await fetch(url, {cache:'no-store'});
@@ -33,10 +33,12 @@
   const totalText = value => `${Math.floor(value / 60)}:${String(value % 60).padStart(2,'0')}:00`;
   function render() {
     sheet.replaceChildren();
-    const week = periods.find(item => String(item.id) === select.value);
-    if (!week) return;
+    const shown = select.value === 'all' ? periods : periods.filter(item => String(item.id) === select.value);
+    for (const week of shown) renderWeek(week);
+  }
+  function renderWeek(week) {
     const heading = document.createElement('h3');
-    heading.textContent = `PLANTÃO MEDRADIUS - PERÍODO: ${shortDate(week.startDate)} A ${shortDate(week.endDate)} - ${week.displayName || activeUser.displayName || week.username}`;
+    heading.textContent = `PLANTÃO MEDRADIUS - PERÍODO: ${shortDate(week.startDate)} A ${shortDate(week.endDate)} - ${week.displayName || week.username}`;
     sheet.append(heading);
     const table = document.createElement('table');
     const head = table.createTHead().insertRow();
@@ -47,7 +49,7 @@
     let day = new Date(`${week.startDate}T12:00:00Z`), end = new Date(`${week.endDate}T12:00:00Z`), index = 0, total = 0;
     while (day <= end) {
       const iso = day.toISOString().slice(0,10);
-      const rows = entries.filter(row => row.date === iso).sort((a,b) => String(a.start || '').localeCompare(String(b.start || '')));
+      const rows = (week.entries || []).filter(row => row.date === iso).sort((a,b) => String(a.start || '').localeCompare(String(b.start || '')));
       const group = rows.length ? rows : [null];
       group.forEach((entry, itemIndex) => {
         const tr = body.insertRow(); if (index % 2) tr.className='preview-shaded';
@@ -69,12 +71,21 @@
   }
 
   select.onchange = render;
+  async function refresh() {
+    const selected = select.value || 'all';
+    const data = await getJson('/api/plantao/preview');
+    periods = data.weeks || [];
+    select.replaceChildren(new Option('Todos os períodos', 'all'));
+    for (const week of periods) select.add(new Option(`${shortDate(week.startDate)} até ${shortDate(week.endDate)} / ${week.startDate.slice(0,4)} · ${week.displayName || week.username}`,week.id));
+    if ([...select.options].some(option => option.value === selected)) select.value = selected;
+    if (!periods.length) { status.textContent='Nenhum período registrado na escala.'; sheet.replaceChildren(); return; }
+    status.textContent='Prévia dos dados salvos.';
+    render();
+  }
   window.addEventListener('calls:saved', async () => {
-    if (!dialog.open || !activeUser) return;
+    if (!dialog.open) return;
     try {
-      const data = await getJson('/api/plantao/calls');
-      entries = window.mergePlantaoContinuations(Object.entries(data.records || {}).flatMap(([date, rows]) => Array.isArray(rows) ? rows.map(row => ({...row,date})) : []));
-      if (dialog.open) render();
+      await refresh();
     } catch { status.textContent='Não foi possível atualizar a prévia. Feche e abra novamente.'; }
   });
   const close = () => dialog.close();
@@ -84,18 +95,7 @@
   open.onclick = async () => {
     dialog.showModal(); status.textContent='Carregando dados salvos…'; sheet.replaceChildren(); select.replaceChildren();
     try {
-      const [session, schedule, data] = await Promise.all([getJson('/api/session'), getJson('/api/plantao/weeks'), getJson('/api/plantao/calls')]);
-      activeUser = session.user;
-      if (!activeUser) throw new Error('Sua sessão expirou. Entre novamente.');
-      periods = schedule.weeks.filter(week => String(week.userId) === String(activeUser.id)).sort((a,b)=>b.startDate.localeCompare(a.startDate));
-      entries = window.mergePlantaoContinuations(Object.entries(data.records || {}).flatMap(([date, rows]) => Array.isArray(rows) ? rows.map(row => ({...row,date})) : []));
-      if (!periods.length) { status.textContent='Você ainda não tem um período na escala. Escolha suas datas em Minha escala.'; return; }
-      for (const week of periods) select.add(new Option(`${shortDate(week.startDate)} até ${shortDate(week.endDate)} / ${week.startDate.slice(0,4)}`,week.id));
-      const today = new Date(), local = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-      const current = periods.find(week => week.startDate <= local && week.endDate >= local);
-      if (current) select.value = String(current.id);
-      status.textContent='Prévia dos dados salvos.';
-      render();
+      await refresh();
     } catch (error) { status.textContent=error.message || 'Não foi possível carregar a prévia.'; }
   };
 })();

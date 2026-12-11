@@ -20,8 +20,10 @@ function migrateByronPlantao(db) {
       db.exec('COMMIT');
       return 'missing-user';
     }
-    const overlap = db.prepare('SELECT user_id, start_date, end_date FROM plantao_weeks WHERE start_date<=? AND end_date>=?').all(endDate, startDate);
-    if (overlap.length && !(overlap.length === 1 && overlap[0].user_id === user.id && overlap[0].start_date === startDate && overlap[0].end_date === endDate)) {
+    // This explicitly requested historical period may overlap a later reservation
+    // from another person. Keep both records; normal reservations remain exclusive.
+    const overlap = db.prepare('SELECT user_id, start_date, end_date FROM plantao_weeks WHERE user_id=? AND start_date<=? AND end_date>=?').all(user.id, endDate, startDate);
+    if (overlap.length && !(overlap.length === 1 && overlap[0].start_date === startDate && overlap[0].end_date === endDate)) {
       db.exec('COMMIT');
       return 'conflict';
     }
@@ -130,6 +132,27 @@ function syncLinkedCalls(userId,records,callIds,callsTable='calls',linksTable='c
 const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http://${req.headers.host}`), plantao=/^\/api\/plantao\/(calls(?:\/order)?|call-links|date-filter)$/.test(url.pathname), route=plantao?url.pathname.replace('/api/plantao/','/api/'):url.pathname; const callsTable=plantao?'plantao_calls':'calls', linksTable=plantao?'plantao_links':'call_links', prefsTable=plantao?'plantao_preferences':'user_preferences';
   try {
     await adminReady;
+    if (route === '/api/plantao/preview' && req.method === 'GET') {
+      const user = requireUser(req,res); if (!user) return;
+      const weeks = db.prepare(`SELECT w.id, w.start_date AS startDate, w.end_date AS endDate,
+          w.user_id AS userId, COALESCE(u.username, w.username) AS username,
+          COALESCE(NULLIF(TRIM(u.first_name || ' ' || u.last_name),''),u.username,w.username) AS displayName,
+          c.content
+        FROM plantao_weeks w LEFT JOIN users u ON u.id=w.user_id
+        LEFT JOIN plantao_calls c ON c.user_id=w.user_id ORDER BY w.start_date DESC, w.id`).all();
+      const result = weeks.map(({content,...week}) => {
+        const records = parseRecords({content});
+        const entries = Object.entries(records).flatMap(([date, rows]) =>
+          Array.isArray(rows) ? rows.filter(row => row && typeof row === 'object').map(row => ({
+            date, service:String(row.service || ''), requester:String(row.requester || ''),
+            department:String(row.department || ''), opened:String(row.opened || ''),
+            start:String(row.start || ''), end:String(row.end || ''), os:String(row.os || '')
+          })) : []);
+        return {...week, entries:mergePlantaoContinuations(entries).filter(entry => entry.date >= week.startDate && entry.date <= week.endDate)};
+      });
+      res.setHeader('Cache-Control','no-store');
+      return send(res,200,{weeks:result});
+    }
     if (route === '/api/plantao/weeks' && req.method === 'GET') {
       const user = requireUser(req, res); if (!user) return;
       const from = url.searchParams.get('from') || '';
@@ -151,6 +174,10 @@ const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http
       const {startDate, endDate} = await readBody(req);
       if (!validCalendarDate(startDate) || !validCalendarDate(endDate) || startDate > endDate) {
         return send(res, 400, {error:'Informe datas válidas para o início e o fim do plantão.'});
+      }
+      const durationDays = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000 + 1;
+      if (durationDays > 7) {
+        return send(res, 400, {error:'O período pode ter no máximo 7 dias, contando o primeiro e o último dia.'});
       }
       db.exec('BEGIN IMMEDIATE');
       try {

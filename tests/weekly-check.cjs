@@ -24,11 +24,10 @@ test('migração do período histórico é idempotente e preserva reservas e ate
     db.prepare('INSERT INTO users VALUES(?,?,?)').run(2,'byrons','user');
     db.prepare('INSERT INTO plantao_calls VALUES(?,?)').run(2,'{"2026-12-04":[{"service":"Teste"}]}');
     db.prepare('INSERT INTO plantao_weeks VALUES(?,?,?,?,?,?)').run(1,'2026-12-10','2026-12-14',3,'outra pessoa','x');
-    assert.equal(migrate(db), 'conflict');
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plantao_weeks').get().n, 1);
-    db.exec('DELETE FROM plantao_weeks');
     assert.equal(migrate(db), 'created');
-    assert.deepEqual({...db.prepare('SELECT start_date,end_date,user_id FROM plantao_weeks').get()}, {start_date:'2026-12-04',end_date:'2026-12-11',user_id:2});
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plantao_weeks').get().n, 2);
+    assert.deepEqual({...db.prepare('SELECT start_date,end_date,user_id FROM plantao_weeks WHERE user_id=2').get()}, {start_date:'2026-12-04',end_date:'2026-12-11',user_id:2});
+    assert.equal(db.prepare('SELECT username FROM plantao_weeks WHERE user_id=3').get().username, 'outra pessoa');
     assert.equal(migrate(db), 'already-applied');
     db.exec('DELETE FROM plantao_weeks');
     assert.equal(migrate(db), 'already-applied');
@@ -39,6 +38,10 @@ test('migração do período histórico é idempotente e preserva reservas e ate
     assert.equal(migrate(db), 'existing');
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plantao_weeks').get().n, 1);
     assert.equal(migrate(db), 'already-applied');
+    db.exec('DELETE FROM app_migrations; DELETE FROM plantao_weeks');
+    db.prepare('INSERT INTO plantao_weeks VALUES(?,?,?,?,?,?)').run(3,'2026-12-06','2026-12-09',2,'byrons','x');
+    assert.equal(migrate(db), 'conflict');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plantao_weeks').get().n, 1);
   } finally { db.close(); }
 });
 
@@ -84,11 +87,13 @@ test('escala respeita datas inclusivas, permissões e concorrência', async () =
     for (const range of [
       {startDate:'2026-02-30',endDate:'2026-03-03'},
       {startDate:'2026-12-05',endDate:'2026-12-04'},
+      {startDate:'2026-12-04',endDate:'2026-12-11'},
+      {startDate:'2026-12-29',endDate:'2027-01-05'},
       {startDate:'2026-12-05'},
     ]) assert.equal((await request('POST',endpoint,ana,range)).status, 400);
     const competing = await Promise.all([
-      request('POST',endpoint,ana,{startDate:'2026-12-04',endDate:'2026-12-11'}),
-      request('POST',endpoint,bia,{startDate:'2026-12-04',endDate:'2026-12-11'})
+      request('POST',endpoint,ana,{startDate:'2026-12-04',endDate:'2026-12-10'}),
+      request('POST',endpoint,bia,{startDate:'2026-12-04',endDate:'2026-12-10'})
     ]);
     assert.deepEqual(competing.map(result=>result.status).sort(), [201,409]);
     const winner = competing.find(result=>result.status===201).body.week;
@@ -99,10 +104,10 @@ test('escala respeita datas inclusivas, permissões e concorrência', async () =
     const winnerRecords = winner.userId === 2 ? blank : {'2026-12-04':[{opened:'NÃO'}]};
     assert.equal((await request('PUT','/api/plantao/calls',winnerCookie,{records:winnerRecords})).status,200);
     assert.equal((await request('PUT','/api/plantao/calls',winnerCookie,{records:winner.userId === 2 ? calls : {}})).status,200);
-    assert.equal((await request('POST',endpoint,bia,{startDate:'2026-12-11',endDate:'2026-12-17'})).status,409);
-    const adjacent = await request('POST',endpoint,bia,{startDate:'2026-12-12',endDate:'2026-12-12'});
+    assert.equal((await request('POST',endpoint,bia,{startDate:'2026-12-10',endDate:'2026-12-16'})).status,409);
+    const adjacent = await request('POST',endpoint,bia,{startDate:'2026-12-11',endDate:'2026-12-11'});
     assert.equal(adjacent.status, 201);
-    const spanning = await request('GET',`${endpoint}?from=2026-12-11&to=2026-12-11`,admin);
+    const spanning = await request('GET',`${endpoint}?from=2026-12-10&to=2026-12-10`,admin);
     assert.equal(spanning.status, 200);
     assert.deepEqual(spanning.body.weeks.map(week=>week.id),[winner.id]);
     assert.equal((await request('GET',`${endpoint}?from=2026-02-30`,ana)).status,400);

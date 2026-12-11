@@ -34,11 +34,11 @@ test('escala permite reservar, mostra conflito e confirma remoção no celular e
       await page.getByRole('button',{name:'Minha escala'}).click();
       await page.getByText('bia',{exact:true}).waitFor();
       await page.locator('[name=startDate]').fill('2026-12-04');
-      await page.locator('[name=endDate]').fill('2026-12-11');
-      await page.locator('.week-submit').click();
+      await page.locator('[name=endDate]').fill('2026-12-10');
+      await page.locator('.week-form .week-submit').click();
       await page.getByText('Esse período já está reservado.').waitFor();
       await page.locator('[name=startDate]').fill('2026-12-08');
-      await page.locator('.week-submit').click();
+      await page.locator('.week-form .week-submit').click();
       await page.getByText('Período reservado com sucesso.').waitFor();
       await page.getByRole('button',{name:/Remover período de 08/}).click();
       await page.getByRole('button',{name:'Sim, remover'}).click();

@@ -40,7 +40,7 @@ test('a escala funciona pela tela de plantão com servidor real', async () => {
     const [admin,ana,bia] = await Promise.all(['admin','ana','bia'].map(login));
     for (const cookie of [ana,bia]) await fetch(base+'/api/help/seen',{method:'PUT',headers:{cookie}});
     browser = await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
-    for (const [width,cookie,start,end] of [[360,ana,'2026-12-04','2026-12-11'],[1366,bia,'2026-12-12','2026-12-18']]) {
+    for (const [width,cookie,start,end] of [[360,ana,'2026-12-04','2026-12-10'],[1366,bia,'2026-12-12','2026-12-18']]) {
       const page = await browser.newPage({viewport:{width,height:850}});
       await page.context().addCookies([{name:'session',value:cookie.split('=')[1],url:base}]);
       await page.goto(base+'/plantao',{waitUntil:'domcontentloaded'});
@@ -72,7 +72,7 @@ test('a escala funciona pela tela de plantão com servidor real', async () => {
     const response = await fetch(base+'/api/plantao/weeks',{headers:{cookie:admin}});
     assert.equal(response.status,200);
     assert.deepEqual((await response.json()).weeks.map(w=>[w.startDate,w.endDate,w.username]).sort(),[
-      ['2026-12-04','2026-12-11','ana'],['2026-12-12','2026-12-18','bia']
+      ['2026-12-04','2026-12-10','ana'],['2026-12-12','2026-12-18','bia']
     ]);
     const unauthenticated = await fetch(base+'/api/plantao/weeks');
     assert.equal(unauthenticated.status,401);
