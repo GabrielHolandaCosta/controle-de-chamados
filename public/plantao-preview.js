@@ -41,6 +41,13 @@
     heading.textContent = `PLANTÃO MEDRADIUS - PERÍODO: ${shortDate(week.startDate)} A ${shortDate(week.endDate)} - ${week.displayName || week.username}`;
     sheet.append(heading);
     const table = document.createElement('table');
+    const columns = document.createElement('colgroup');
+    for (const column of ['day','service','requester','department','opened','start','end','os','total']) {
+      const col = document.createElement('col');
+      col.className = `preview-col-${column}`;
+      columns.append(col);
+    }
+    table.append(columns);
     const head = table.createTHead().insertRow();
     for (const label of ['DIA DA SEMANA','ATENDIMENTO REALIZADO','SOLICITANTE','SETOR SOLICITANTE','CHAMADO ABERTO','INÍCIO','FINAL','OS','TOTAL']) {
       const th = document.createElement('th'); th.scope='col'; th.textContent=label; head.append(th);
