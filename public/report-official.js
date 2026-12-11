@@ -40,15 +40,28 @@ async function exportOfficialPlantao(filters) {
   const unassigned = calls.filter(call => (!filters.from || call.date >= filters.from) && (!filters.to || call.date <= filters.to) && !weeks.some(week => String(week.userId) === String(call.userId) && call.date >= week.startDate && call.date <= week.endDate));
   if (unassigned.length) throw new Error(`${unassigned.length} atendimento(s) sem período de plantão correspondente. Cadastre os períodos antes de exportar.`);
 
+  return downloadOfficialPlantao(weeks,calls,'sobreaviso-ti.xlsx');
+}
+
+async function exportPersonalOfficialPlantao(from,to) {
+  await persist();const response=await fetch('/api/plantao/preview',{cache:'no-store'});if(!response.ok)throw Error('Não foi possível consultar os plantões.');const data=await response.json();
+  const weeks=(data.weeks||[]).filter(w=>String(w.userId)===String(currentUser.id)&&(!from||w.endDate>=from)&&(!to||w.startDate<=to));
+  if(!weeks.length)throw Error('Nenhum período da sua escala foi encontrado para essas datas.');
+  const personal=window.mergePlantaoContinuations(Object.entries(records).flatMap(([date,rows])=>Array.isArray(rows)?rows.map(row=>({...row,date})):[]));
+  const missing=personal.filter(row=>(!from||row.date>=from)&&(!to||row.date<=to)&&!weeks.some(w=>row.date>=w.startDate&&row.date<=w.endDate));
+  if(missing.length)throw Error('Há atendimentos sem período de escala nessas datas. Confira sua escala antes de exportar.');
+  const entries=weeks.flatMap(w=>(w.entries||[]).map(row=>({...row,userId:w.userId})));
+  return downloadOfficialPlantao(weeks,entries,`sobreaviso-${from||'todos'}${to&&to!==from?'-a-'+to:''}.xlsx`);
+}
+
+async function downloadOfficialPlantao(weeks,calls,filename) {
   if (!window.ExcelJS) await new Promise((resolve,reject) => {
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
     script.onload = resolve; script.onerror = reject; document.head.append(script);
   });
   const book = new ExcelJS.Workbook();
-  const sheet = book.addWorksheet('Sobreaviso');
-  sheet.pageSetup = {paperSize:9, orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0};
-  sheet.columns = [{width:9.14},{width:9.14},{width:22.43},{width:79.14},{width:28},{width:22.86},{width:18.29},{width:12},{width:12},{width:16},{width:16}];
+  let sheet, currentMonth='';
   const border = {style:'thin', color:{argb:'FF000000'}};
   const cellStyle = (cell, shaded) => {
     cell.font = {name:'Calibri',size:11,color:{argb:'FF000000'}};
@@ -63,7 +76,9 @@ async function exportOfficialPlantao(filters) {
     return (hours * 60 + minutes) / 1440;
   };
   let line = 2;
-  for (const week of weeks) {
+  for (const week of [...weeks].sort((a,b)=>a.endDate.localeCompare(b.endDate)||a.startDate.localeCompare(b.startDate))) {
+    const month=week.endDate.slice(0,7);
+    if(month!==currentMonth){currentMonth=month;const label=new Date(month+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});sheet=book.addWorksheet(label.charAt(0).toLocaleUpperCase('pt-BR')+label.slice(1));sheet.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};sheet.columns=[{width:9.14},{width:9.14},{width:22.43},{width:79.14},{width:28},{width:22.86},{width:18.29},{width:12},{width:12},{width:16},{width:16}];line=2;}
     const title = line;
     sheet.mergeCells(title,3,title+2,11);
     const titleCell = sheet.getCell(title,3);
@@ -100,7 +115,7 @@ async function exportOfficialPlantao(filters) {
           }
           sheet.getCell(rowNumber,8).numFmt='h:mm';sheet.getCell(rowNumber,9).numFmt='h:mm';
           if (start!==null && end!==null) {
-            const minutes=duration(entry);subtotal+=minutes;
+            const minutes=Math.round(((end-start+1)%1)*1440)-(entry._continuationGapMinutes===1?1:0);subtotal+=minutes;
             sheet.getCell(rowNumber,11).value={formula:`MOD(I${rowNumber}-H${rowNumber},1)${entry._continuationGapMinutes === 1 ? "-1/1440" : ""}`,result:minutes/1440};
             sheet.getCell(rowNumber,11).numFmt='[h]:mm:ss';
           }
@@ -129,6 +144,6 @@ async function exportOfficialPlantao(filters) {
   book.calcProperties.fullCalcOnLoad = true;
   const bytes=await book.xlsx.writeBuffer();
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  const link=document.createElement('a');link.href=url;link.download='sobreaviso-ti.xlsx';link.click();
+  const link=document.createElement('a');link.href=url;link.download=filename||'sobreaviso-ti.xlsx';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

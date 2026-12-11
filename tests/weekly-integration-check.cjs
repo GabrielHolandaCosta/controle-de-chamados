@@ -42,6 +42,7 @@ test('a escala funciona pela tela de plantão com servidor real', async () => {
     browser = await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
     for (const [width,cookie,start,end] of [[360,ana,'2026-12-04','2026-12-10'],[1366,bia,'2026-12-12','2026-12-19']]) {
       const page = await browser.newPage({viewport:{width,height:850}});
+      await page.route('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',route=>route.fulfill({path:'C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs/dist/exceljs.min.js'}));
       await page.context().addCookies([{name:'session',value:cookie.split('=')[1],url:base}]);
       await page.goto(base+'/plantao',{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('Histórico'));
@@ -77,6 +78,11 @@ test('a escala funciona pela tela de plantão com servidor real', async () => {
       await page.locator('#newDate').fill(start);
       await page.getByRole('button',{name:'+ Adicionar atendimento'}).click();
       await page.locator(`[data-date="${start}"] tbody tr`).waitFor();
+      await page.getByRole('button',{name:'Exportar plantão'}).click();await page.locator('#plantaoMonth').fill('2026-12');
+      const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'Baixar Excel'}).click();
+      const book=new (require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs')).Workbook();await book.xlsx.readFile(await (await downloading).path());
+      assert.deepEqual(book.worksheets.map(sheet=>sheet.name),['Dezembro de 2026']);
+      assert.match(book.worksheets[0].getCell('C2').value,cookie===bia?/12\/12 A 19\/12 - bia/:/04\/12 A 10\/12 - ana/);
       await page.close();
     }
     const response = await fetch(base+'/api/plantao/weeks',{headers:{cookie:admin}});

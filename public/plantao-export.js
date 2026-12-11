@@ -18,6 +18,14 @@
   period.onchange=update;
   button.onclick=()=>{const now=new Date(), local=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;period.value='month';field('Month').value=local.slice(0,7);field('Day').value=local;field('From').value='';field('To').value='';update();dialog.showModal()};
   dialog.querySelector('.cancel').onclick=()=>dialog.close();
+  if(isPlantao){const official=dialog.querySelector('.confirm');official.onclick=async()=>{
+    let from='',to='';if(period.value==='month'){const month=field('Month').value;if(!month){status.textContent='Escolha um mês.';return}const [y,m]=month.split('-').map(Number);from=month+'-01';to=month+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')}
+    if(period.value==='day'){from=to=field('Day').value;if(!from){status.textContent='Escolha um dia.';return}}
+    if(period.value==='range'){from=field('From').value;to=field('To').value;if(!from||!to||from>to){status.textContent='Escolha as datas de início e fim em ordem.';return}}
+    official.disabled=true;status.textContent='Preparando planilha oficial…';try{
+      await exportPersonalOfficialPlantao(from,to);status.textContent='Planilha oficial exportada.';
+    }catch(error){status.textContent=error.message||'Não foi possível exportar a planilha oficial.'}finally{official.disabled=false}
+  };}
 
   function exportGroups() {
     const dayGroups = Object.entries(records).filter(([, rows]) => Array.isArray(rows) && rows.length);
@@ -32,7 +40,7 @@
     return [...mergedGroups];
   }
 
-  dialog.querySelector('.confirm').onclick=async()=>{
+  if(!isPlantao) dialog.querySelector('.confirm').onclick=async()=>{
     let from='',to='';
     if(period.value==='month'){const month=field('Month').value;if(!month){status.textContent='Escolha um mês.';return}from=month+'-01';const [y,m]=month.split('-').map(Number);to=month+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')}
     if(period.value==='day'){from=to=field('Day').value;if(!from){status.textContent='Escolha um dia.';return}}

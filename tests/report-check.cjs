@@ -188,7 +188,7 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         await page.click('#confirmExport');
         const officialBook = new (require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs')).Workbook();
         await officialBook.xlsx.readFile(await (await officialDownload).path());
-        const official = officialBook.getWorksheet('Sobreaviso');
+        const official = officialBook.getWorksheet('Março de 2027');
         assert.match(official.getCell('C2').value, /01\/03 A 07\/03 - ana/);
         assert.equal(official.getSheetValues().filter(row => row?.[4] === 'SEM ATENDIMENTOS').length, 7);
         const officialTotal = official.getSheetValues().find(row => row?.[10] === 'TOTAL')[11];

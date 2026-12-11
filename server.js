@@ -171,7 +171,7 @@ const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http
           Array.isArray(rows) ? rows.filter(row => row && typeof row === 'object').map(row => ({
             date, service:String(row.service || ''), requester:String(row.requester || ''),
             department:String(row.department || ''), opened:String(row.opened || ''),
-            start:String(row.start || ''), end:String(row.end || ''), os:String(row.os || '')
+            start:String(row.start || ''), end:String(row.end || ''), os:String(row.os || ''), _continuationGapMinutes:row._continuationGapMinutes === 1 ? 1 : 0
           })) : []);
         return {...week, entries:mergePlantaoContinuations(entries).filter(entry => entry.date >= week.startDate && entry.date <= week.endDate)};
       });
@@ -300,7 +300,7 @@ const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http
               userId: record.id, username: record.username, displayName: record.displayName, date,
               service: String(row.service || ''), requester: String(row.requester || ''),
               department: String(row.department || ''), opened: String(row.opened || ''),
-              start: String(row.start || ''), end: String(row.end || ''), os: String(row.os || '')
+              start: String(row.start || ''), end: String(row.end || ''), os: String(row.os || ''), _continuationGapMinutes: row._continuationGapMinutes === 1 ? 1 : 0
             });
           }
         }
