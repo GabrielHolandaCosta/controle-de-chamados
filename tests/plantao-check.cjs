@@ -73,6 +73,35 @@ const request=async(route,cookie,method='GET',body)=>{const r=await fetch(origin
   await page.waitForFunction(()=>document.activeElement?.classList.contains('global-search-open'));
   await page.close();
  }
+ const firstPart = {_id:'turno1', service:'Restauração de acesso', os:'2027000123', start:'23:25', end:'23:59'};
+ const secondPart = {_id:'turno2', service:'Continuação da restauração', os:firstPart.os, start:'00:00', end:'02:15'};
+ const overnightRecords = {'2027-01-31':[firstPart], '2027-02-01':[secondPart]};
+ assert.equal((await request('/api/plantao/calls', b, 'PUT', {records:overnightRecords})).status, 200);
+
+ const overnightExport = await browser.newPage({viewport:{width:1366,height:850}});
+ await overnightExport.context().addCookies([{name:'session',value:b.split('=')[1],url:origin}]);
+ await overnightExport.route('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', route => route.fulfill({path:'C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs/dist/exceljs.min.js'}));
+ await overnightExport.goto(origin+'/plantao', {waitUntil:'domcontentloaded'});
+ await overnightExport.waitForFunction(() => document.querySelector('#newDate').value);
+ await overnightExport.getByRole('button',{name:'Exportar plantão'}).click();
+ await overnightExport.locator('#plantaoMonth').fill('2027-01');
+ const overnightDownload = overnightExport.waitForEvent('download');
+ await overnightExport.getByRole('button',{name:'Baixar Excel'}).click();
+ const overnightWorkbook = new ExcelJS.Workbook();
+ await overnightWorkbook.xlsx.readFile(await (await overnightDownload).path());
+ const [overnightSheet] = overnightWorkbook.worksheets;
+ const mergedRows = [];
+ overnightSheet.eachRow(row => {
+   if (row.getCell(7).value === firstPart.os) mergedRows.push(row.values.slice(5, 9));
+ });
+ assert.deepEqual(mergedRows, [['23:25','02:15',firstPart.os,'02:50']]);
+ assert.match(overnightSheet.getCell('A1').value, /31 DE JANEIRO DE 2027/);
+ await overnightExport.locator('#plantaoMonth').fill('2027-02');
+ await overnightExport.getByRole('button',{name:'Baixar Excel'}).click();
+ assert.match(await overnightExport.locator('.plantao-dialog .status').innerText(), /Não há atendimentos/);
+ assert.deepEqual((await request('/api/plantao/calls', b)).data.records, overnightRecords);
+ await overnightExport.close();
+
  await browser.close();console.log('Plantão, importação, exportação, guia, busca e pendências: OK');
  }finally{child.kill();}})().catch(error=>{console.error(error);process.exitCode=1});
 function stepsForGuide(){return 10}

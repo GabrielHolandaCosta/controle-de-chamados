@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const mergePlantaoContinuations = require('./public/plantao-continuations.js');
 
 const port = process.env.PORT || 3000;
 const projectRoot = __dirname;
@@ -111,7 +112,25 @@ const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http
       const reportTable=type==='plantao'?'plantao_calls':'calls';
       const records=db.prepare(`SELECT users.id,users.username,records.content FROM users LEFT JOIN ${reportTable} records ON records.user_id=users.id ORDER BY users.username COLLATE NOCASE`).all();
       const entries=[];
-      for(const record of records){if(userId&&String(record.id)!==userId)continue;for(const [date,rows] of Object.entries(parseRecords(record))){if(!validDate(date)||(from&&date<from)||(to&&date>to)||!Array.isArray(rows))continue;for(const row of rows){if(!row||typeof row!=='object')continue;entries.push({userId:record.id,username:record.username,date,service:String(row.service||''),requester:String(row.requester||''),department:String(row.department||''),opened:String(row.opened||''),start:String(row.start||''),end:String(row.end||''),os:String(row.os||'')});}}}
+      const inPeriod = date => (!from || date >= from) && (!to || date <= to);
+      for (const record of records) {
+        if (userId && String(record.id) !== userId) continue;
+        const personalEntries = [];
+        for (const [date, rows] of Object.entries(parseRecords(record))) {
+          if (!validDate(date) || !Array.isArray(rows) || (type === 'calls' && !inPeriod(date))) continue;
+          for (const row of rows) {
+            if (!row || typeof row !== 'object') continue;
+            personalEntries.push({
+              userId: record.id, username: record.username, date,
+              service: String(row.service || ''), requester: String(row.requester || ''),
+              department: String(row.department || ''), opened: String(row.opened || ''),
+              start: String(row.start || ''), end: String(row.end || ''), os: String(row.os || '')
+            });
+          }
+        }
+        const reportEntries = type === 'plantao' ? mergePlantaoContinuations(personalEntries) : personalEntries;
+        for (const entry of reportEntries) if (inPeriod(entry.date)) entries.push(entry);
+      }
       entries.sort((a,b)=>b.date.localeCompare(a.date)||a.username.localeCompare(b.username,'pt-BR')||a.start.localeCompare(b.start));
       res.setHeader('Cache-Control','no-store');return send(res,200,{users,entries});
     }

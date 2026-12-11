@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
 
-test('relatório mantém usuários sem chamados e restringe acesso', async () => {
+test('relatório restringe acesso, mantém usuários e consolida o plantão na virada do dia', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'chamados-report-'));
   mkdirSync(path.join(dir, 'data')); cpSync('public', path.join(dir, 'public'), { recursive: true }); copyFileSync('server.js', path.join(dir, 'server.js'));
   const db = new DatabaseSync(path.join(dir, 'data', 'chamados.db'));
@@ -25,16 +25,94 @@ test('relatório mantém usuários sem chamados e restringe acesso', async () =>
     async function login(username){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username,password:'senha-teste'})});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0]}
     const admin = await login('admin'), user = await login('ana');
     const report=(query,cookie)=>fetch(base+'/api/admin/report'+query,{headers:cookie?{cookie}:{}});
-    const planted=await fetch(base+'/api/plantao/calls',{method:'PUT',headers:{cookie:user,'content-type':'application/json'},body:JSON.stringify({records:{'2026-11-24':[{service:'Plantão de teste',start:'23:00',end:'01:00'}]}})});assert.equal(planted.status,200);
+    const overnightOs = '2026110987';
+    const overnightTitle = 'VPN na virada';
+    const overnightStart = '2026-11-30';
+    const overnightContinuation = '2026-12-01';
+    const plantaoRecords = {
+      '2026-11-24': [{ service: 'Plantão de teste', start: '23:00', end: '01:00' }],
+      [overnightStart]: [{ service: overnightTitle, os: overnightOs, start: '22:27', end: '23:59' }],
+      [overnightContinuation]: [{ service: overnightTitle, os: overnightOs, start: '00:00', end: '02:16' }],
+    };
+    const savePlantao = (cookie, records) => fetch(base + '/api/plantao/calls', {
+      method: 'PUT',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ records }),
+    });
+    assert.equal((await savePlantao(user, plantaoRecords)).status, 200);
+    const bia = await login('bia');
+    assert.equal((await savePlantao(bia, {
+      [overnightContinuation]: [{ service: 'Atendimento de Bia', os: overnightOs, start: '00:00', end: '01:00' }],
+    })).status, 200);
     assert.equal((await report('',null)).status,401); assert.equal((await report('',user)).status,403);
     let r=await report('?from=2026-11-01&to=2026-11-30',admin);assert.equal(r.status,200);let data=await r.json();assert.deepEqual(data.users.map(u=>u.username).sort(),['admin','ana','bia','sem_registros']);assert.equal(data.entries.length,2);
     r=await report('?from=2026-11-24&to=2026-11-24&user=2',admin);data=await r.json();assert.equal(data.entries.length,1);assert.equal(data.entries[0].os,'123');
     r=await report('?from=2026-11-24&to=2026-11-24&user=2&type=plantao',admin);data=await r.json();assert.equal(data.entries.length,1);assert.equal(data.entries[0].service,'Plantão de teste');
+    const fromStart = await report(`?from=${overnightStart}&to=${overnightStart}&user=2&type=plantao`, admin);
+    assert.equal(fromStart.status, 200);
+    const startingEntries = (await fromStart.json()).entries;
+    assert.deepEqual(startingEntries.map(({ date, os, start, end }) => [date, os, start, end]), [
+      [overnightStart, overnightOs, '22:27', '02:16'],
+    ]);
+    const acrossUsers = await report(`?from=${overnightStart}&to=${overnightContinuation}&type=plantao`, admin);
+    assert.deepEqual((await acrossUsers.json()).entries.map(({ username, date, start, end }) => [username, date, start, end]), [
+      ['bia', overnightContinuation, '00:00', '01:00'],
+      ['ana', overnightStart, '22:27', '02:16'],
+    ]);
+    const onlyContinuation = await report(`?from=${overnightContinuation}&to=${overnightContinuation}&user=2&type=plantao`, admin);
+    assert.deepEqual((await onlyContinuation.json()).entries, []);
+    const editable = await fetch(base + '/api/plantao/calls', { headers: { cookie: user } });
+    assert.deepEqual((await editable.json()).records, plantaoRecords);
     assert.equal((await report('?type=plantao',user)).status,403);assert.equal((await report('?type=invalido',admin)).status,400);
     const {chromium}=require('C:/Users/gabrielcosta/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
     const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
     for(const width of [390,820,1000,1366]){const page=await browser.newPage({viewport:{width,height:850}});await page.context().addCookies([{name:'session',value:admin.split('=')[1],url:base}]);await page.goto(base+'/relatorio',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#user').options.length>1);assert.equal(await page.locator('#reportType option[value=calls]').textContent(),'Chamados');if(width>=821){const fields=await Promise.all(['#user','#reportType','#mode','#single'].map(selector=>page.locator(selector).boundingBox()));assert(fields.every(box=>Math.abs(box.y-fields[0].y)<2),`filtros não alinhados em ${width}px`);await page.selectOption('#mode','range');const range=await Promise.all(['#user','#reportType','#mode','#from','#to'].map(selector=>page.locator(selector).boundingBox()));assert(range.every(box=>Math.abs(box.y-range[0].y)<2),`intervalo não alinhado em ${width}px`)}assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.close()}
-    try{for(const width of [390,1366]){const page=await browser.newPage({viewport:{width,height:850}});await page.route('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',route=>route.fulfill({path:'C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs/dist/exceljs.min.js'}));await page.context().addCookies([{name:'session',value:admin.split('=')[1],url:base}]);await page.goto(base+'/relatorio',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#user').options.length>1);await page.selectOption('#user','2');await page.selectOption('#reportType','plantao');await page.selectOption('#mode','all');await page.waitForFunction(()=>document.querySelector('#resultsTitle').textContent.includes('Plantões'));assert.match(await page.locator('#rows').innerText(),/Plantão de teste/);assert.doesNotMatch(await page.locator('#rows').innerText(),/Chamado A/);await page.click('#export');assert.equal(await page.locator('#exportType').inputValue(),'plantao');await page.selectOption('#exportMode','all');await page.locator('input[name=exportFormat][value=detailed]').check();const waiting=page.waitForEvent('download');await page.click('#confirmExport');const download=await waiting;assert.equal(download.suggestedFilename(),'relatorio-plantao.xlsx');const book=new (require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs')).Workbook();await book.xlsx.readFile(await download.path());assert.equal(book.worksheets[0].name,'Plantão');assert.match(JSON.stringify(book.worksheets[0].getSheetValues()),/Plantão de teste/);assert.doesNotMatch(JSON.stringify(book.worksheets[0].getSheetValues()),/Chamado A/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.close()}}finally{await browser.close()}
+    try {
+      for (const width of [390, 1366]) {
+        const page = await browser.newPage({ viewport: { width, height: 850 } });
+        await page.route('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', route =>
+          route.fulfill({ path: 'C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs/dist/exceljs.min.js' }));
+        await page.context().addCookies([{ name: 'session', value: admin.split('=')[1], url: base }]);
+        await page.goto(base + '/relatorio', { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => document.querySelector('#user').options.length > 1);
+        await page.selectOption('#user', '2');
+        await page.selectOption('#reportType', 'plantao');
+        await page.selectOption('#mode', 'day');
+        await page.locator('#single').fill(overnightStart);
+        await page.getByText('Dia 30/11/2026', { exact: true }).waitFor();
+        assert.equal(await page.locator('#count').textContent(), '1');
+        assert.equal(await page.locator('#time').textContent(), '3h 49min');
+        assert.equal(await page.locator('#rows tr:not(.date-divider)').count(), 1);
+        assert.match(await page.locator('#rows').innerText(), /VPN na virada[\s\S]*22:27[\s\S]*02:16/);
+        assert.doesNotMatch(await page.locator('#rows').innerText(), /Chamado A|Atendimento de Bia/);
+        await page.click('#export');
+        assert.equal(await page.locator('#exportType').inputValue(), 'plantao');
+        await page.selectOption('#exportMode', 'day');
+        await page.locator('#exportSingle').fill(overnightStart);
+        await page.locator('input[name=exportFormat][value=detailed]').check();
+        const waiting = page.waitForEvent('download');
+        await page.click('#confirmExport');
+        const download = await waiting;
+        assert.equal(download.suggestedFilename(), 'relatorio-plantao.xlsx');
+        const book = new (require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs')).Workbook();
+        await book.xlsx.readFile(await download.path());
+        const sheet = book.worksheets[0];
+        assert.equal(sheet.name, 'Plantão');
+        const rows = sheet.getSheetValues();
+        const exported = rows.filter(row => row?.[1] === overnightTitle);
+        assert.equal(exported.length, 1);
+        assert.deepEqual([exported[0][5], exported[0][6], exported[0][7].text, exported[0][8]],
+          ['22:27', '02:16', overnightOs, '3h 49min']);
+        assert.match(JSON.stringify(rows), /ATENDIMENTOS DO DIA — 30\/11\/2026/);
+        assert.doesNotMatch(JSON.stringify(rows), /Chamado A|Atendimento de Bia/);
+        const summaryTotal = book.getWorksheet('Resumo').getSheetValues().find(row => row?.[1] === 'TOTAL');
+        assert.deepEqual([summaryTotal[2], summaryTotal[3]], [1, '3h 49min']);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        await page.close();
+      }
+    } finally {
+      await browser.close();
+    }
     const created=await fetch(base+'/api/admin/users',{method:'POST',headers:{cookie:admin,'content-type':'application/json'},body:JSON.stringify({username:'admin2',password:'senha-teste',role:'admin'})});assert.equal(created.status,201);
     const otherAdmin=await login('admin2');
     await fetch(base+'/api/help/seen',{method:'PUT',headers:{cookie:admin}});

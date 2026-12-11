@@ -18,14 +18,39 @@
   period.onchange=update;
   button.onclick=()=>{const now=new Date(), local=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;period.value='month';field('Month').value=local.slice(0,7);field('Day').value=local;field('From').value='';field('To').value='';update();dialog.showModal()};
   dialog.querySelector('.cancel').onclick=()=>dialog.close();
+
+  function exportGroups() {
+    const dayGroups = Object.entries(records).filter(([, rows]) => Array.isArray(rows) && rows.length);
+    if (!isPlantao) return dayGroups;
+
+    const entries = dayGroups.flatMap(([date, rows]) => rows.map(row => ({ ...row, date })));
+    const mergedGroups = new Map();
+    for (const entry of window.mergePlantaoContinuations(entries)) {
+      if (!mergedGroups.has(entry.date)) mergedGroups.set(entry.date, []);
+      mergedGroups.get(entry.date).push(entry);
+    }
+    return [...mergedGroups];
+  }
+
   dialog.querySelector('.confirm').onclick=async()=>{
     let from='',to='';
     if(period.value==='month'){const month=field('Month').value;if(!month){status.textContent='Escolha um mês.';return}from=month+'-01';const [y,m]=month.split('-').map(Number);to=month+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')}
     if(period.value==='day'){from=to=field('Day').value;if(!from){status.textContent='Escolha um dia.';return}}
     if(period.value==='range'){from=field('From').value;to=field('To').value;if(!from||!to||from>to){status.textContent='Escolha as datas de início e fim em ordem.';return}}
-    const groups=Object.entries(records).filter(([date,rows])=>(!from||date>=from)&&(!to||date<=to)&&Array.isArray(rows)&&rows.length);
-    if(!groups.length){status.textContent=isPlantao?'Não há atendimentos de plantão nesse período.':'Não há chamados nesse período.';return}
     const confirm=dialog.querySelector('.confirm');confirm.disabled=true;status.textContent='Preparando planilha…';
-    try{await exportExcel(`${isPlantao?'plantao':'chamados'}-${from||'todos'}${to&&to!==from?'-a-'+to:''}.xlsx`,groups);status.textContent=document.getElementById('saveStatus').textContent==='Excel exportado ✓'?'Planilha exportada.':'Não foi possível exportar. Tente novamente.'}catch{status.textContent='Não foi possível exportar. Tente novamente.'}finally{confirm.disabled=false}
+    try {
+      const groups = exportGroups().filter(([date]) => (!from || date >= from) && (!to || date <= to));
+      if (!groups.length) {
+        status.textContent = isPlantao ? 'Não há atendimentos de plantão nesse período.' : 'Não há chamados nesse período.';
+        return;
+      }
+      await exportExcel(`${isPlantao ? 'plantao' : 'chamados'}-${from || 'todos'}${to && to !== from ? '-a-' + to : ''}.xlsx`, groups);
+      status.textContent = document.getElementById('saveStatus').textContent === 'Excel exportado ✓'
+        ? 'Planilha exportada.' : 'Não foi possível exportar. Tente novamente.';
+    } catch {
+      status.textContent = 'Não foi possível exportar. Tente novamente.';
+    } finally {
+      confirm.disabled = false;
+    }
   };
 })();

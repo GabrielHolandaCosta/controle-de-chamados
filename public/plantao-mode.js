@@ -4,7 +4,6 @@
   if (!isPlantao) {
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelector('.area-calls').setAttribute('aria-current', 'page');
-      const s = document.createElement('script'); s.src = '/plantao-export.js?v=3'; document.body.append(s);
     });
     return;
   }
@@ -24,6 +23,5 @@
     document.getElementById('addRowButton').textContent = '+ Adicionar atendimento';
     document.querySelector('#emptyState b').textContent = 'Nenhum atendimento de plantão nesta visualização.';
     document.querySelector('#dayTemplate').content.querySelector('.eyebrow').textContent = 'PLANTÃO DO DIA';
-    const s = document.createElement('script'); s.src = '/plantao-export.js?v=3'; document.body.append(s);
   });
 })();
