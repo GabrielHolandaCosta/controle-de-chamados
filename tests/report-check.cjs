@@ -85,8 +85,8 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         assert.equal(await page.locator('#rows tr:not(.date-divider)').count(), 1);
         assert.match(await page.locator('#rows').innerText(), /VPN na virada[\s\S]*22:27[\s\S]*02:16/);
         const overnightCells = page.locator('#rows tr:not(.date-divider) td');
-        assert.match(await overnightCells.nth(3).innerText(), /30\/11(?:\/2026)?[\s\S]*22:27/);
-        assert.match(await overnightCells.nth(4).innerText(), /01\/12(?:\/2026)?[\s\S]*02:16/);
+        assert.equal(await overnightCells.nth(3).innerText(), '22:27');
+        assert.match(await overnightCells.nth(4).innerText(), /02:16[\s\S]*dia seguinte · 01\/12\/2026/);
         assert.doesNotMatch(await page.locator('#rows').innerText(), /Chamado A|Atendimento de Bia/);
         await page.click('#export');
         assert.equal(await page.locator('#exportType').inputValue(), 'plantao');

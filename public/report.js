@@ -23,7 +23,19 @@ function render(){
   const period=activeFilters;let label='Todas as datas';if(period.mode==='day')label=`Dia ${date(period.from)}`;else if(period.mode==='month')label=`Mês de ${new Date(period.from+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}`;else if(period.mode==='year')label=`Ano de ${period.from.slice(0,4)}`;else if(period.mode==='range')label=`De ${date(period.from)} até ${date(period.to)}`;$('resultsPeriod').textContent=label;
   $('rows').replaceChildren();const grouped=new Map();for(const row of entries){if(!grouped.has(row.date))grouped.set(row.date,[]);grouped.get(row.date).push(row)}
   for(const [day,rows] of grouped){const divider=document.createElement('tr'),heading=document.createElement('th');divider.className='date-divider';heading.colSpan=6;heading.scope='rowgroup';heading.textContent=`${new Date(day+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${rows.length} ${rows.length===1?'chamado':'chamados'} · ${time(rows.reduce((n,item)=>n+duration(item),0))}`;divider.append(heading);$('rows').append(divider);
-    for(const r of rows){const tr=document.createElement('tr');[r.service,[r.requester,r.department].filter(Boolean).join(' · '),r.os,...reportTimes(r),time(duration(r))].forEach((value,index)=>cell(tr,value,['Atendimento','Solicitante / setor','OS','Início','Final','Tempo'][index]));$('rows').append(tr)}
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      [r.service, [r.requester,r.department].filter(Boolean).join(' · '), r.os, r.start, r.end, time(duration(r))]
+        .forEach((value,index) => cell(tr,value,['Atendimento','Solicitante / setor','OS','Início','Final','Tempo'][index]));
+      const formatted = reportTimes(r);
+      if (formatted[1] !== r.end) {
+        const detail = document.createElement('small');
+        detail.className = 'report-next-day';
+        detail.textContent = `dia seguinte · ${formatted[1].split(' ')[0]}`;
+        tr.children[4].append(detail);
+      }
+      $('rows').append(tr);
+    }
   }
   $('empty').textContent=activeFilters.type==='plantao'?'Nenhum atendimento de plantão encontrado para estes filtros.':'Nenhum chamado encontrado para estes filtros.';$('empty').hidden=entries.length>0;$('results').hidden=false;
 }
