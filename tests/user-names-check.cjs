@@ -34,5 +34,11 @@ test('administrador cadastra e edita nome sem alterar login ou perder dados anti
     response=await request('/api/admin/users',admin);users=(await response.json()).users;assert.equal(users.find(u=>u.username==='gabrielh').displayName,'Gabriel Holanda Costa');
     response=await request('/api/admin/users',admin,'POST',{username:'ana',password:'senha-teste',role:'user',firstName:'Ana',lastName:'Silva'});assert.equal(response.status,201);
     response=await request('/api/admin/users',admin);users=(await response.json()).users;assert.equal(users.find(u=>u.username==='ana').displayName,'Ana Silva');
+    response=await request('/api/admin/users',admin,'POST',{username:'semplantao',password:'senha-teste',role:'user',plantaoAccess:false});assert.equal(response.status,201);
+    const denied=await login('semplantao');response=await request('/api/session',denied);assert.equal((await response.json()).user.plantaoAccess,false);
+    for(const endpoint of ['/api/plantao/calls','/api/plantao/weeks','/api/plantao/preview','/api/plantao/call-links','/api/plantao/date-filter']){response=await request(endpoint,denied);assert.equal(response.status,403,endpoint)}
+    response=await request('/api/calls',denied);assert.equal(response.status,200);response=await fetch(base+'/plantao',{headers:{cookie:denied},redirect:'manual'});assert.equal(response.status,302);
+    response=await request('/api/admin/users',admin);users=(await response.json()).users;const id=users.find(u=>u.username==='semplantao').id;assert.equal(users.find(u=>u.id===id).plantaoAccess,0);
+    response=await request('/api/admin/users/'+id,admin,'PUT',{username:'semplantao',role:'user',plantaoAccess:true});assert.equal(response.status,200);const granted=await login('semplantao');response=await request('/api/plantao/weeks',granted);assert.equal(response.status,200);
   } finally {child.kill();await new Promise(resolve=>child.once('exit',resolve));fs.rmSync(dir,{recursive:true,force:true});}
 });

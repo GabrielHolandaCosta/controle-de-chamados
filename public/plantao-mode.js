@@ -1,4 +1,6 @@
 (() => {
+  const permission = fetch('/api/session').then(response=>response.json()).catch(()=>({}));
+  document.addEventListener('DOMContentLoaded',async()=>{const {user}=await permission;if(user&&!user.plantaoAccess){const nav=document.querySelector('.work-area-switch');if(nav)nav.style.display='none';}});
   const isPlantao = /^\/plantao\/?$/.test(location.pathname);
   document.documentElement.dataset.area = isPlantao ? 'plantao' : 'chamados';
   if (!isPlantao) {
