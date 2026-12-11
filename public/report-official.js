@@ -48,7 +48,7 @@ async function exportOfficialPlantao(filters) {
   const book = new ExcelJS.Workbook();
   const sheet = book.addWorksheet('Sobreaviso');
   sheet.pageSetup = {paperSize:9, orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0};
-  sheet.columns = [{width:9.14},{width:9.14},{width:22.43},{width:79.14},{width:28},{width:22.86},{width:18.29},{width:6.71},{width:6.14},{width:14.71},{width:10.14}];
+  sheet.columns = [{width:9.14},{width:9.14},{width:22.43},{width:79.14},{width:28},{width:22.86},{width:18.29},{width:12},{width:12},{width:16},{width:16}];
   const border = {style:'thin', color:{argb:'FF000000'}};
   const cellStyle = (cell, shaded) => {
     cell.font = {name:'Calibri',size:11,color:{argb:'FF000000'}};
@@ -92,6 +92,12 @@ async function exportOfficialPlantao(filters) {
           const start=timeValue(entry.start), end=timeValue(entry.end);
           const values=[entry.service,entry.requester,entry.department,entry.opened,start,end,entry.os];
           values.forEach((value,i)=>{sheet.getCell(rowNumber,i+4).value=value || (value===0?0:'');});
+          const os = String(entry.os || '').trim();
+          if (/^\d{10}$/.test(os)) {
+            const osCell = sheet.getCell(rowNumber,10);
+            osCell.value = {text:os, hyperlink:`https://medradius.verdanadesk.com/front/ticket.form.php?id=${os}`, tooltip:'Abrir chamado no Verdana'};
+            osCell.font = {...osCell.font, color:{argb:'FF173FA6'}, underline:true};
+          }
           sheet.getCell(rowNumber,8).numFmt='h:mm';sheet.getCell(rowNumber,9).numFmt='h:mm';
           if (start!==null && end!==null) {
             const minutes=duration(entry);subtotal+=minutes;
