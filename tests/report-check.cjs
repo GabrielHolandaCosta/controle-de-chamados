@@ -84,6 +84,9 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         assert.equal(await page.locator('#time').textContent(), '3h 49min');
         assert.equal(await page.locator('#rows tr:not(.date-divider)').count(), 1);
         assert.match(await page.locator('#rows').innerText(), /VPN na virada[\s\S]*22:27[\s\S]*02:16/);
+        const overnightCells = page.locator('#rows tr:not(.date-divider) td');
+        assert.match(await overnightCells.nth(3).innerText(), /30\/11(?:\/2026)?[\s\S]*22:27/);
+        assert.match(await overnightCells.nth(4).innerText(), /01\/12(?:\/2026)?[\s\S]*02:16/);
         assert.doesNotMatch(await page.locator('#rows').innerText(), /Chamado A|Atendimento de Bia/);
         await page.click('#export');
         assert.equal(await page.locator('#exportType').inputValue(), 'plantao');
@@ -101,12 +104,30 @@ test('relatório restringe acesso, mantém usuários e consolida o plantão na v
         const rows = sheet.getSheetValues();
         const exported = rows.filter(row => row?.[1] === overnightTitle);
         assert.equal(exported.length, 1);
-        assert.deepEqual([exported[0][5], exported[0][6], exported[0][7].text, exported[0][8]],
-          ['22:27', '02:16', overnightOs, '3h 49min']);
+        assert.match(String(exported[0][5]), /30\/11(?:\/2026)?[\s\S]*22:27/);
+        assert.match(String(exported[0][6]), /01\/12(?:\/2026)?[\s\S]*02:16/);
+        assert.equal(exported[0][7].text, overnightOs);
+        assert.equal(exported[0][8], '3h 49min');
         assert.match(JSON.stringify(rows), /ATENDIMENTOS DO DIA — 30\/11\/2026/);
         assert.doesNotMatch(JSON.stringify(rows), /Chamado A|Atendimento de Bia/);
         const summaryTotal = book.getWorksheet('Resumo').getSheetValues().find(row => row?.[1] === 'TOTAL');
         assert.deepEqual([summaryTotal[2], summaryTotal[3]], [1, '3h 49min']);
+        await page.selectOption('#reportType', 'calls');
+        await page.locator('#single').fill('2026-11-24');
+        await page.getByText('Dia 24/11/2026', { exact: true }).waitFor();
+        const regularCells = page.locator('#rows tr:not(.date-divider) td');
+        assert.equal(await regularCells.nth(3).innerText(), '09:00');
+        assert.equal(await regularCells.nth(4).innerText(), '10:30');
+        await page.click('#export');
+        await page.selectOption('#exportMode', 'day');
+        await page.locator('#exportSingle').fill('2026-11-24');
+        await page.locator('input[name=exportFormat][value=detailed]').check();
+        const regularDownload = page.waitForEvent('download');
+        await page.click('#confirmExport');
+        const regularBook = new (require('C:/Users/gabrielcosta/Desktop/Mapa de Salas/node_modules/exceljs')).Workbook();
+        await regularBook.xlsx.readFile(await (await regularDownload).path());
+        const regularRow = regularBook.worksheets[0].getSheetValues().find(row => row?.[1] === 'Chamado A');
+        assert.deepEqual([regularRow[5], regularRow[6]], ['09:00', '10:30']);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.close();
       }

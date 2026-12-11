@@ -94,12 +94,25 @@ const request=async(route,cookie,method='GET',body)=>{const r=await fetch(origin
  overnightSheet.eachRow(row => {
    if (row.getCell(7).value === firstPart.os) mergedRows.push(row.values.slice(5, 9));
  });
- assert.deepEqual(mergedRows, [['23:25','02:15',firstPart.os,'02:50']]);
+ assert.deepEqual(mergedRows, [['31/01/2027 23:25','01/02/2027 02:15',firstPart.os,'02:50']]);
  assert.match(overnightSheet.getCell('A1').value, /31 DE JANEIRO DE 2027/);
  await overnightExport.locator('#plantaoMonth').fill('2027-02');
  await overnightExport.getByRole('button',{name:'Baixar Excel'}).click();
  assert.match(await overnightExport.locator('.plantao-dialog .status').innerText(), /Não há atendimentos/);
  assert.deepEqual((await request('/api/plantao/calls', b)).data.records, overnightRecords);
+ // Import the exported sheet and verify the date-and-time cells still produce editable time fields.
+ const exportedPath = path.join(tmp, 'overnight-export.xlsx');
+ await overnightWorkbook.xlsx.writeFile(exportedPath);
+ await overnightExport.locator('.plantao-dialog .cancel').click();
+ const upload = overnightExport.waitForEvent('filechooser');
+ await overnightExport.getByRole('button',{name:'Importar Excel ↑'}).click();
+ await (await upload).setFiles(exportedPath);
+ await overnightExport.waitForFunction(() => document.querySelector('#saveStatus').textContent.includes('importados'));
+ const imported = (await request('/api/plantao/calls', b)).data.records['2027-01-31'];
+ const restored = imported.find(row => row.service.includes('Continuação da restauração'));
+ assert.equal(restored.start, '23:25');
+ assert.equal(restored.end, '02:15');
+ assert.equal(restored.os, firstPart.os);
  await overnightExport.close();
 
  await browser.close();console.log('Plantão, importação, exportação, guia, busca e pendências: OK');
