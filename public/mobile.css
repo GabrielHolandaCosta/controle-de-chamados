@@ -337,7 +337,7 @@
 
   html[data-theme="dark"] tbody tr.call-row.is-locked {
     background-color: var(--locked-row-background);
-    border-color: #80613e;
+    border-color: var(--locked-row-border);
     box-shadow: inset 3px 0 var(--locked-row-accent);
   }
 

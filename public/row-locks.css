@@ -27,14 +27,15 @@ tr.is-locked .row-drag,tr.is-locked .delete-row{cursor:not-allowed;opacity:.28}
 .day-delete-confirm{border:0;background:#d94b60;color:#fff}
 .day-delete-confirm:hover{background:#bd354a}
 html[data-theme="dark"] tbody tr.call-row.is-locked {
-  --locked-row-background: #362a20;
-  --locked-row-accent: #d5a461;
+  --locked-row-background: #26364d;
+  --locked-row-accent: #8bb5ed;
+  --locked-row-border: #485d77;
 }
 
 @media (min-width: 701px) {
   html[data-theme="dark"] tbody tr.call-row.is-locked > td {
     background-color: var(--locked-row-background) !important;
-    border-color: #574438;
+    border-color: var(--locked-row-border);
   }
 
   html[data-theme="dark"] tbody tr.call-row.is-locked > td:first-child {
@@ -42,7 +43,11 @@ html[data-theme="dark"] tbody tr.call-row.is-locked {
   }
 }
 html[data-theme="dark"] .row-lock{color:#aab1bc}
-html[data-theme="dark"] .row-lock.is-locked{background:#493a1d;color:#ffd987}
+html[data-theme="dark"] .row-lock.is-locked {
+  background: #304769;
+  color: #aecbfa;
+  box-shadow: 0 0 0 2px rgb(139 181 237 / 22%);
+}
 html[data-theme="dark"] .row-unlock-dialog,html[data-theme="dark"] .row-delete-dialog,html[data-theme="dark"] .day-delete-dialog{border-color:#3b424e;background:#1b1f27;color:#f1f3f6}
 html[data-theme="dark"] .row-unlock-icon{background:#3d321c;color:#ffd987}
 html[data-theme="dark"] .row-delete-icon,html[data-theme="dark"] .day-delete-icon{background:#49252c;color:#ff9aaa}
