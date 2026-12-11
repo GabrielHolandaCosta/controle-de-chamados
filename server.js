@@ -130,6 +130,29 @@ function linkMapFor(userId,linksTable='call_links'){const rows=db.prepare(`SELEC
 function changedLinkedCallIds(userId,previous,records,linksTable='call_links'){return db.prepare(`SELECT call_id FROM ${linksTable} WHERE user_id=?`).all(userId).map(row=>row.call_id).filter(callId=>{const before=locateCall(previous,callId),after=locateCall(records,callId);return JSON.stringify(before?{date:before.date,row:before.row}:null)!==JSON.stringify(after?{date:after.date,row:after.row}:null)})}
 function syncLinkedCalls(userId,records,callIds,callsTable='calls',linksTable='call_links'){for(const callId of callIds){const current=locateCall(records,callId);const participants=db.prepare(`SELECT user_id FROM ${linksTable} WHERE call_id=? AND user_id<>?`).all(callId,userId);for(const participant of participants){const targetRecord=db.prepare(`SELECT content FROM ${callsTable} WHERE user_id=?`).get(participant.user_id);const target=parseRecords(targetRecord);const existing=locateCall(target,callId);if(current&&existing&&existing.date===current.date){const index=target[existing.date].findIndex(row=>row._id===callId);target[existing.date][index]={...current.row}}else{removeCall(target,callId);if(current){target[current.date]??=[];target[current.date].push({...current.row})}}saveRecords(participant.user_id,target,callsTable)}}}
 
+// Correção pontual solicitada para os dois atendimentos históricos mostrados na prévia.
+function correctHistoricalByronOpened() {
+  const key='byrons_plantao_20261210_os_abertas_v1';
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if(db.prepare('SELECT 1 FROM app_migrations WHERE name=?').get(key)){db.exec('COMMIT');return;}
+    const user=db.prepare("SELECT id FROM users WHERE username=? AND role<>'admin'").get('byrons');
+    const saved=user&&db.prepare('SELECT content FROM plantao_calls WHERE user_id=?').get(user.id);
+    if(!saved){db.exec('COMMIT');return;}
+    const records=parseRecords(saved),rows=records['2026-12-10'];
+    if(!Array.isArray(rows)){db.exec('COMMIT');return;}
+    const ids=new Set(['2026120383','2026120384']);
+    const matching=rows.filter(row=>row&&ids.has(String(row.os||'').trim()));
+    if(!matching.length){db.exec('COMMIT');return;}
+    const changed=matching.filter(row=>row.opened==='NÃO');
+    for(const row of changed)row.opened='SIM';
+    if(changed.length){saveRecords(user.id,records,'plantao_calls');syncLinkedCalls(user.id,records,changed.map(row=>row._id).filter(Boolean),'plantao_calls','plantao_links');}
+    db.prepare('INSERT INTO app_migrations(name,applied_at) VALUES(?,?)').run(key,new Date().toISOString());
+    db.exec('COMMIT');
+  } catch(error){db.exec('ROLLBACK');throw error;}
+}
+correctHistoricalByronOpened();
+
 const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http://${req.headers.host}`), plantao=/^\/api\/plantao\/(calls(?:\/order)?|call-links|date-filter)$/.test(url.pathname), route=plantao?url.pathname.replace('/api/plantao/','/api/'):url.pathname; const callsTable=plantao?'plantao_calls':'calls', linksTable=plantao?'plantao_links':'call_links', prefsTable=plantao?'plantao_preferences':'user_preferences';
   try {
     await adminReady;
