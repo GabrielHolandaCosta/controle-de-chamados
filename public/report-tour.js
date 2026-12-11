@@ -12,7 +12,7 @@
     {title:'Consulta automática',text:'Ao escolher o usuário e um período completo, o relatório é atualizado automaticamente.',target:'.filters'},
     {title:'Entenda os totais',text:'Confira a quantidade de chamados e a soma dos horários registrados. Esse tempo não mede necessariamente a jornada.',target:'.metrics',fallback:'.filters',note:'Para ver os totais, selecione um usuário e um período.'},
     {title:'Veja os detalhes',text:'Os chamados aparecem por dia. Use o botão ao lado da OS para abri-la no Verdana, inclusive na outra tela quando permitido. Chamados vinculados aparecem para cada participante.',target:'#resultsTitle',fallback:'.filters',note:'Selecione um usuário e um período para exibir os chamados.'},
-    {title:'Exporte para Excel',text:'Escolha usuário, tipo e período. Para chamados, escolha resumo, detalhes ou a planilha por mês; para plantão, baixe a planilha oficial de sobreaviso.',target:'#export'},
+    {title:'Exporte para Excel',text:'Escolha usuário, tipo e período. Para chamados, escolha o resumo ou a planilha por mês; para plantão, baixe a planilha oficial de sobreaviso.',target:'#export'},
     {title:'Planilha de sobreaviso',text:'O arquivo reúne os períodos de plantão encontrados e seus atendimentos. Se faltar um período, ele precisa ser reservado na escala.',target:'#export'},
     {title:'Volte ao início',text:'Ao descer a página, toque na seta no canto inferior esquerdo para voltar ao topo.',target:'#backToTop',fallback:'#export',note:'A seta aparece quando você desce a página.'},
     {title:'Tema e ajuda',text:'Alterne entre claro e escuro no cabeçalho. Para rever este guia, clique em Ajuda.',target:'#themeToggle'}
