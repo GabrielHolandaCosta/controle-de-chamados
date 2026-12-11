@@ -87,10 +87,17 @@ test('escala respeita datas inclusivas, permissões e concorrência', async () =
     for (const range of [
       {startDate:'2026-02-30',endDate:'2026-03-03'},
       {startDate:'2026-12-05',endDate:'2026-12-04'},
-      {startDate:'2026-12-04',endDate:'2026-12-11'},
-      {startDate:'2026-12-29',endDate:'2027-01-05'},
+      {startDate:'2026-12-04',endDate:'2026-12-12'},
+      {startDate:'2026-12-29',endDate:'2027-01-06'},
       {startDate:'2026-12-05'},
     ]) assert.equal((await request('POST',endpoint,ana,range)).status, 400);
+    const longRange = await request('POST',endpoint,ana,{startDate:'2026-12-12',endDate:'2026-12-20'});
+    assert.equal(longRange.status,400);assert.match(longRange.body.error,/máximo uma semana/);
+    const allowedWeek = await request('POST',endpoint,ana,{startDate:'2026-12-12',endDate:'2026-12-19'});
+    assert.equal(allowedWeek.status,201);
+    const conflict = await request('POST',endpoint,bia,{startDate:'2026-12-18',endDate:'2026-12-27'});
+    assert.equal(conflict.status,409);assert.match(conflict.body.error,/plantão de ana.*12\/12\/2026 a 19\/12\/2026/);
+    assert.equal((await request('DELETE',`${endpoint}/${allowedWeek.body.week.id}`,ana)).status,200);
     const competing = await Promise.all([
       request('POST',endpoint,ana,{startDate:'2026-12-04',endDate:'2026-12-10'}),
       request('POST',endpoint,bia,{startDate:'2026-12-04',endDate:'2026-12-10'})

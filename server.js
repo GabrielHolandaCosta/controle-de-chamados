@@ -177,16 +177,18 @@ const server=http.createServer(async(req,res)=>{ const url=new URL(req.url,`http
       if (!validCalendarDate(startDate) || !validCalendarDate(endDate) || startDate > endDate) {
         return send(res, 400, {error:'Informe datas válidas para o início e o fim do plantão.'});
       }
-      const durationDays = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000 + 1;
-      if (durationDays > 7) {
-        return send(res, 400, {error:'O período pode ter no máximo 7 dias, contando o primeiro e o último dia.'});
-      }
+      const durationDays = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000;
       db.exec('BEGIN IMMEDIATE');
       try {
-        const overlap = db.prepare('SELECT id FROM plantao_weeks WHERE start_date<=? AND end_date>=? LIMIT 1').get(endDate, startDate);
+        const overlap = db.prepare(`SELECT w.start_date, w.end_date, COALESCE(NULLIF(TRIM(u.first_name || ' ' || u.last_name),''), u.username, w.username) AS name FROM plantao_weeks w LEFT JOIN users u ON u.id=w.user_id WHERE w.start_date<=? AND w.end_date>=? ORDER BY w.start_date LIMIT 1`).get(endDate, startDate);
         if (overlap) {
           db.exec('ROLLBACK');
-          return send(res, 409, {error:'Já existe um plantão reservado em parte desse período.'});
+          const date = value => value.split('-').reverse().join('/');
+          return send(res, 409, {error:`Este período coincide com o plantão de ${overlap.name}, de ${date(overlap.start_date)} a ${date(overlap.end_date)}. Escolha outras datas.`});
+        }
+        if (durationDays > 7) {
+          db.exec('ROLLBACK');
+          return send(res, 400, {error:'O período pode ter no máximo uma semana: até 7 dias entre a data inicial e a final.'});
         }
         const createdAt = new Date().toISOString();
         const inserted = db.prepare('INSERT INTO plantao_weeks(start_date,end_date,user_id,username,created_at) VALUES(?,?,?,?,?)')

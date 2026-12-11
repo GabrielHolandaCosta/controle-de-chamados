@@ -153,11 +153,6 @@
       status.textContent = 'O último dia deve ser igual ou posterior ao primeiro.';
       return;
     }
-    const durationDays = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000 + 1;
-    if (durationDays > 7) {
-      status.textContent = 'Escolha no máximo 7 dias, contando o primeiro e o último dia.';
-      return;
-    }
     busy = true; submit.disabled = true; status.textContent = 'Reservando período…';
     try {
       await request('/api/plantao/weeks', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({startDate,endDate})});
